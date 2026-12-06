@@ -1,0 +1,8 @@
+{
+  "name": "VORQIVA Christmas Website Sale",
+  "description": "Christmas website design showcase and 1-business-hour preview booking system for local service businesses by VORQIVA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
