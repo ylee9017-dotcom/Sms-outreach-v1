@@ -308,13 +308,13 @@ export function TierShowcase() {
       >
         <section
           id="tiers"
-          className="mx-auto w-full max-w-[1320px] min-w-0 px-4 sm:px-8 pt-5 sm:pt-12 pb-1.5 sm:pb-6"
+          className="mx-auto w-full max-w-[1320px] min-w-0 px-4 sm:px-8 pt-5 sm:pt-10 pb-0"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-2 sm:gap-4 mb-2.5 sm:mb-4">
-            <h2 className="font-[var(--font-display)] text-lg sm:text-3xl font-bold tracking-[-0.03em] text-white">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-1.5 sm:gap-4 mb-2 sm:mb-3">
+            <h2 className="font-[var(--font-display)] text-lg sm:text-2xl font-bold tracking-[-0.03em] text-white">
               1. Pick your package
             </h2>
-            <p className="hidden md:block text-sm font-medium text-[#91e4ff]">
+            <p className="hidden md:block text-xs font-medium text-[#91e4ff]">
               {activeTierConfig.carePlan}
             </p>
           </div>
@@ -344,9 +344,9 @@ export function TierShowcase() {
                         }
                       : undefined
                   }
-                  className={`relative overflow-hidden text-left rounded-[11px] p-2.5 sm:p-5 min-h-[76px] md:min-h-[120px] border transition-all duration-150 active:translate-y-[1px] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff] ${
+                  className={`relative overflow-hidden text-left rounded-[10px] p-2.5 sm:p-4 min-h-[74px] md:min-h-[110px] border transition-all duration-150 active:translate-y-[1px] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff] ${
                     isSelected
-                      ? 'bg-[#10152b] text-white border-[#7463ef] shadow-[0_0_35px_rgba(99,67,226,0.16),inset_0_1px_0_rgba(158,142,249,0.33)]'
+                      ? 'bg-[#10152b] text-white border-[#7463ef] shadow-[0_0_30px_rgba(99,67,226,0.18),inset_0_1px_0_rgba(158,142,249,0.33)]'
                       : 'bg-gradient-to-br from-[#13172c]/55 to-[#090c1e] text-[#e6edff] border-[#4f587b]/35 hover:border-[#636798]/65'
                   }`}
                 >
@@ -363,7 +363,7 @@ export function TierShowcase() {
                       <span className="hidden sm:inline">{tier.label}</span>
                     </span>
                     <span
-                      className={`inline-flex self-start items-center px-1.5 sm:px-2.5 py-0.5 rounded-[5px] text-[10px] sm:text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 border ${
+                      className={`inline-flex self-start items-center px-1.5 sm:px-2 py-0.5 rounded-[5px] text-[10px] sm:text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 border ${
                         isSelected
                           ? 'bg-[#7856d0]/20 border-[#a489ff]/35 text-[#d1c0ff]'
                           : 'bg-white/[0.04] border-[#77839f]/25 text-[#9ca5ba]'
@@ -373,8 +373,8 @@ export function TierShowcase() {
                     </span>
                   </div>
 
-                  <div className="mt-1.5 sm:mt-3 flex flex-wrap items-baseline gap-x-1.5 sm:gap-x-2.5 tabular-nums">
-                    <span className="font-[var(--font-display)] text-lg sm:text-3xl font-bold tracking-[-0.045em] text-white">
+                  <div className="mt-1 sm:mt-2.5 flex flex-wrap items-baseline gap-x-1.5 sm:gap-x-2 tabular-nums">
+                    <span className="font-[var(--font-display)] text-base sm:text-2xl font-bold tracking-[-0.045em] text-white">
                       {formatCurrency(tier.salePrice)}
                     </span>
                     <span
@@ -387,51 +387,82 @@ export function TierShowcase() {
                   </div>
 
                   <p
-                    className={`hidden md:block mt-2 text-xs leading-snug ${
-                      isSelected ? 'text-[#cbd5f0]' : 'text-[#939cb1]'
+                    className={`mt-1 sm:mt-1.5 text-[10px] sm:text-xs leading-tight truncate ${
+                      isSelected ? 'text-[#cbd5f0]' : 'text-[#8b95ad]'
                     }`}
                   >
-                    {tier.carePlan}
+                    <span className="sm:hidden">{tier.carePlan.split(' — ')[0]}</span>
+                    <span className="hidden sm:inline">{tier.carePlan}</span>
                   </p>
                 </button>
               );
             })}
           </div>
-
-          <p className="md:hidden mt-1.5 text-[11px] font-medium leading-snug text-[#91e4ff] truncate">
-            {activeTierConfig.label}: {activeTierConfig.carePlan}
-          </p>
         </section>
 
         <section
           id="samples"
-          className="mx-auto w-full max-w-[1320px] min-w-0 px-4 sm:px-8 pt-1.5 sm:pt-6 pb-8 sm:pb-14"
+          className="mx-auto w-full max-w-[1320px] min-w-0 px-4 sm:px-8 pt-3 sm:pt-4 pb-8 sm:pb-14"
         >
-          <div className="flex items-center justify-between gap-2 sm:gap-3 mb-1.5 sm:mb-3 min-w-0">
-            <h2 className="font-[var(--font-display)] text-lg sm:text-3xl font-bold tracking-[-0.03em] text-white truncate min-w-0 flex-1">
-              <span className="sm:hidden">2. Samples</span>
-              <span className="hidden sm:inline">2. {activeTierConfig.label} samples</span>
-            </h2>
+          {/* Consolidated, zero-friction sample switcher row */}
+          <div className="flex items-center justify-between gap-2 mb-2 sm:mb-2.5 min-w-0">
+            <div
+              role="tablist"
+              aria-label={`${activeTierConfig.label} design samples`}
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1"
+            >
+              {tierSites.map((site, idx) => {
+                const isCurrent = idx === siteIndex;
+                return (
+                  <button
+                    key={site.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCurrent}
+                    onClick={() => selectSiteAt(idx, 'thumb')}
+                    className={`inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-[7px] text-xs font-semibold whitespace-nowrap shrink-0 border transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#00e5ff] ${
+                      site.locked
+                        ? 'bg-[#090c1e]/60 border-white/[0.05] opacity-60 text-[#77839f]'
+                        : isCurrent
+                          ? 'bg-gradient-to-r from-[#123549] via-[#172847] to-[#292049] text-white border-[#4d6694] shadow-[0_0_12px_rgba(0,229,255,0.2),inset_0_1px_0_rgba(145,228,255,0.2)]'
+                          : 'bg-[#090c1e] text-[#939cb1] border-[#4f587b]/30 hover:text-white hover:border-[#636798]/60'
+                    }`}
+                  >
+                    <ColorSwatches colors={site.colors} />
+                    <span className="truncate max-w-[125px] sm:max-w-none">{site.name}</span>
+                    {site.locked ? (
+                      <span className="text-[10px] text-[#a489ff] flex items-center gap-0.5 shrink-0">
+                        <Lock className="h-2.5 w-2.5" />
+                        <span>Claimed</span>
+                      </span>
+                    ) : isCurrent ? (
+                      <span className="text-[10px] text-[#00e5ff] font-bold shrink-0">Active</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
 
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Compact Arrow Nav */}
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => selectSiteAt(siteIndex - 1, 'arrow')}
                 aria-label="Previous sample website"
-                className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-[8px] sm:rounded-[10px] border border-[#4f587b]/35 bg-[#090c1e] text-[#d6dff5] hover:border-[#00e5ff]/60 active:translate-y-[1px] active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-[7px] border border-[#4f587b]/35 bg-[#090c1e] text-[#d6dff5] hover:border-[#00e5ff]/60 active:scale-95 transition-all"
               >
-                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
-              <span className="text-xs sm:text-sm font-semibold tabular-nums px-1 sm:px-2 text-[#9ca5ba]">
-                {siteIndex + 1} / {tierSites.length}
+              <span className="text-xs font-semibold tabular-nums px-1 text-[#9ca5ba]">
+                {siteIndex + 1}/{tierSites.length}
               </span>
               <button
                 type="button"
                 onClick={() => selectSiteAt(siteIndex + 1, 'arrow')}
                 aria-label="Next sample website"
-                className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-[8px] sm:rounded-[10px] border border-[#4f587b]/35 bg-[#090c1e] text-[#d6dff5] hover:border-[#00e5ff]/60 active:translate-y-[1px] active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-[7px] border border-[#4f587b]/35 bg-[#090c1e] text-[#d6dff5] hover:border-[#00e5ff]/60 active:scale-95 transition-all"
               >
-                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -443,63 +474,12 @@ export function TierShowcase() {
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                className="mb-2 rounded-[10px] border border-[#a489ff]/40 bg-[#15142b] px-4 py-2.5 text-xs sm:text-sm font-medium text-[#d1c0ff]"
+                className="mb-2 rounded-[8px] border border-[#a489ff]/40 bg-[#15142b] px-3.5 py-2 text-xs font-medium text-[#d1c0ff]"
               >
                 {toastMessage}
               </motion.div>
             ) : null}
           </AnimatePresence>
-
-          {/* Service Tabs Track matching vorqiva.gardentiger1.chatgpt.site */}
-          <div
-            aria-label="Samples in this package"
-            className="mb-2 sm:mb-3 flex overflow-x-auto gap-1.5 sm:gap-2 p-1 rounded-[10px] bg-[#050815] border border-white/[0.07] snap-x snap-mandatory sm:grid sm:grid-cols-3 sm:overflow-visible"
-          >
-            {tierSites.map((site, idx) => {
-              const isCurrent = idx === siteIndex;
-              return (
-                <button
-                  key={site.id}
-                  type="button"
-                  onClick={() => selectSiteAt(idx, 'thumb')}
-                  style={
-                    isCurrent && !site.locked
-                      ? {
-                          backgroundImage:
-                            'linear-gradient(110deg, #123549 0%, #172847 50%, #292049 100%)',
-                        }
-                      : undefined
-                  }
-                  className={`snap-start shrink-0 w-max sm:w-auto text-left rounded-[7px] px-3 py-1.5 sm:px-3.5 sm:py-2.5 min-h-[36px] sm:min-h-[44px] border transition-all duration-150 active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff] ${
-                    site.locked
-                      ? 'bg-[#090c1e]/60 border-white/[0.05] opacity-65 text-[#77839f]'
-                      : isCurrent
-                        ? 'text-[#e6edff] border-[#4d6694]/50 shadow-[inset_0_1px_0_rgba(145,228,255,0.16)]'
-                        : 'bg-transparent border-transparent text-[#939cb1] hover:bg-white/[0.03] hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 min-w-0">
-                      <ColorSwatches colors={site.colors} />
-                      <span className="text-xs sm:text-sm font-semibold truncate">
-                        {site.name}
-                      </span>
-                    </span>
-                    {site.locked ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#a489ff] shrink-0">
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        <span>Claimed</span>
-                      </span>
-                    ) : isCurrent ? (
-                      <span className="text-[11px] font-semibold text-[#00e5ff] shrink-0">
-                        Active
-                      </span>
-                    ) : null}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
 
           {currentSite ? (
             <div
@@ -508,14 +488,14 @@ export function TierShowcase() {
               onTouchEnd={handleTouchEnd}
             >
               {/* Browser Window Frame */}
-              <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-1.5 sm:py-2.5 bg-[#090c1e] border-b border-white/[0.07]">
+              <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-[#090c1e] border-b border-white/[0.07]">
                 <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#00e5ff]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#395adc]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#7541d8]" />
                 </div>
 
-                <div className="flex-1 min-w-0 max-w-xl px-2.5 py-1 rounded-[6px] bg-[#050816] border border-[#626d91]/25 text-[11px] sm:text-xs text-[#9ca5ba] truncate">
+                <div className="flex-1 min-w-0 max-w-xl px-2.5 py-1 rounded-[6px] bg-[#050816] border border-[#626d91]/25 text-[11px] sm:text-xs text-[#9ca5ba] truncate text-center">
                   {activeTierConfig.label} · {currentSite.name}
                 </div>
 
@@ -523,7 +503,7 @@ export function TierShowcase() {
                   href={currentSite.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-[44px] px-2 sm:px-2.5 py-1 rounded-[6px] text-xs font-semibold text-[#71b8ff] hover:text-[#00e5ff] hover:underline whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 min-h-[32px] sm:min-h-[38px] px-2 sm:px-2.5 py-1 rounded-[6px] text-xs font-semibold text-[#71b8ff] hover:text-[#00e5ff] hover:underline whitespace-nowrap shrink-0"
                 >
                   <span>Open live</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -594,7 +574,7 @@ export function TierShowcase() {
                       aria-label={`See full sample of ${currentSite.name}`}
                       className="absolute inset-0 w-full h-full flex items-end justify-end p-3 sm:p-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#00e5ff]"
                     >
-                      <span className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[7px] bg-[#090c1e]/95 text-[#e6edff] border border-[#4d6694]/55 shadow-lg text-xs sm:text-sm font-semibold hover:border-[#00e5ff] active:scale-[0.98] transition-all">
+                      <span className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-[7px] bg-[#090c1e]/95 text-[#e6edff] border border-[#4d6694]/55 shadow-lg text-xs sm:text-sm font-semibold hover:border-[#00e5ff] active:scale-[0.98] transition-all">
                         <Maximize2 className="h-4 w-4 text-[#00e5ff]" aria-hidden="true" />
                         <span>See full sample</span>
                       </span>
@@ -603,21 +583,26 @@ export function TierShowcase() {
                 )}
               </div>
 
-              {/* Sample Title & Primary Gradient CTA */}
-              <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 bg-[#090c1e]/85 border-t border-white/[0.07]">
+              {/* Sample Title, Price & Frictionless Book Demo CTA */}
+              <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#090c1e]/90 border-t border-white/[0.07]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <ColorSwatches colors={currentSite.colors} size="md" />
-                  <h3 className="font-[var(--font-display)] text-base sm:text-xl font-bold text-white truncate">
-                    {currentSite.name}
-                  </h3>
+                  <div className="min-w-0">
+                    <h3 className="font-[var(--font-display)] text-sm sm:text-base font-bold text-white truncate">
+                      {currentSite.name}
+                    </h3>
+                    <p className="text-xs text-[#9ca5ba] truncate">
+                      {activeTierConfig.label} · <strong className="text-white">{formatCurrency(activeTierConfig.salePrice)}</strong>
+                    </p>
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleOpenBookModal}
-                  className="vorqiva-primary-btn w-full lg:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-[7px] text-white text-sm sm:text-base font-semibold active:translate-y-[1px] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]"
+                  className="vorqiva-primary-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[7px] text-white text-xs sm:text-sm font-semibold active:translate-y-[1px] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]"
                 >
-                  <span>Book website</span>
+                  <span>Book Free Demo</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -672,7 +657,7 @@ export function TierShowcase() {
                 onClick={handleOpenBookModal}
                 className="vorqiva-primary-btn inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-[7px] text-white text-xs sm:text-sm font-semibold active:scale-[0.98] transition-all whitespace-nowrap"
               >
-                <span>Book website</span>
+                <span>Book Free Demo</span>
               </button>
             </div>
           </div>
@@ -687,7 +672,7 @@ export function TierShowcase() {
         </div>
       ) : null}
 
-      {/* Claim Your Preview Modal (opened via Book website) */}
+      {/* Book Free Demo Modal */}
       {bookingModalOpen ? (
         <div
           role="dialog"
@@ -719,7 +704,7 @@ export function TierShowcase() {
                   id="claim-modal-title"
                   className="font-[var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-white"
                 >
-                  You&apos;re locked in, {submittedName}. Your site link is on its way within one business hour.
+                  You&apos;re all set, {submittedName}! Your free website demo link will be texted within 1 business hour.
                 </h2>
                 <p className="text-sm text-[#9ca5ba]">
                   Selected design: <strong className="text-white">{pickedSite?.name}</strong> ({VORQIVA_CONFIG.tiers[pickedSite?.tier ?? activeTier].label} · {formatCurrency(VORQIVA_CONFIG.tiers[pickedSite?.tier ?? activeTier].salePrice)}).
@@ -752,10 +737,10 @@ export function TierShowcase() {
                       id="claim-modal-title"
                       className="font-[var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-white"
                     >
-                      Claim your preview
+                      Book Free Website Demo
                     </h2>
                     <p className="mt-1 text-sm text-[#9ca5ba]">
-                      We&apos;ll add your business details and text your custom link within one business hour.
+                      We&apos;ll customize this sample with your business info and text your live demo link in 1 business hour.
                     </p>
                   </div>
                   <button
@@ -859,11 +844,11 @@ export function TierShowcase() {
                       disabled={isSubmitting}
                       className="vorqiva-primary-btn w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-8 py-3 rounded-[7px] text-white text-base font-semibold disabled:opacity-60 active:translate-y-[1px] active:scale-[0.98] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]"
                     >
-                      <span>{isSubmitting ? 'Sending...' : 'Claim this design'}</span>
+                      <span>{isSubmitting ? 'Sending demo link...' : 'Send My Free Demo Link'}</span>
                     </button>
-                    <p className="flex items-center gap-1.5 text-xs text-[#9ca5ba]">
-                      <ShieldCheck className="h-4 w-4 text-[#71b8ff] shrink-0" aria-hidden="true" />
-                      <span>No payment. No commitment. We&apos;ll text you within one business hour.</span>
+                    <p className="flex items-center justify-center gap-1.5 text-xs text-[#9ca5ba]">
+                      <ShieldCheck className="h-4 w-4 text-[#00e5ff] shrink-0" aria-hidden="true" />
+                      <span>100% Free · No credit card · Texted in 1 business hour</span>
                     </p>
                   </div>
                 </form>
@@ -894,7 +879,7 @@ export function TierShowcase() {
             onClick={handleOpenBookModal}
             className="vorqiva-primary-btn inline-flex items-center justify-center min-h-[44px] px-3 sm:px-5 py-2 rounded-[7px] text-xs sm:text-sm font-semibold text-white active:scale-[0.98] transition-all whitespace-nowrap"
           >
-            Book website
+            Book Free Demo
           </button>
         </div>
       </div>

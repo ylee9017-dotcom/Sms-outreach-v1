@@ -3,8 +3,11 @@ import { Facebook, Globe, Instagram, Mail, Music2, Phone } from 'lucide-react';
 import { VORQIVA_CONFIG } from '@/lib/vorqiva-config';
 import { BrandMark } from './BrandMark';
 
-const ICON_LINK_CLASS =
-  'inline-flex items-center justify-center w-11 h-11 rounded-[9px] border border-[#4c77ba]/25 bg-gradient-to-br from-[#214180]/25 to-[#10253b]/10 text-[#7ab8f9] hover:border-[#71b8ff]/60 hover:text-white active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]';
+const PRIMARY_ICON_LINK_CLASS =
+  'inline-flex items-center justify-center w-11 h-11 rounded-[9px] border border-[#395adc]/45 bg-gradient-to-br from-[#137ea3]/25 via-[#395adc]/25 to-[#7541d8]/20 text-[#91e4ff] hover:text-white hover:border-[#00e5ff] hover:shadow-[0_0_18px_rgba(0,229,255,0.3)] shadow-[inset_0_1px_0_rgba(181,223,255,0.2)] active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]';
+
+const SECONDARY_ICON_LINK_CLASS =
+  'inline-flex items-center justify-center w-11 h-11 rounded-[9px] border border-white/[0.08] bg-white/[0.03] text-[#8c9ab3] hover:text-white hover:border-[#71b8ff]/50 hover:bg-white/[0.06] active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]';
 
 export function FooterSection() {
   return (
@@ -26,68 +29,79 @@ export function FooterSection() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <a
-              href={VORQIVA_CONFIG.phoneHref}
-              aria-label={`Call ${VORQIVA_CONFIG.phoneDisplay}`}
-              title={VORQIVA_CONFIG.phoneDisplay}
-              className={ICON_LINK_CLASS}
-            >
-              <Phone className="h-5 w-5" aria-hidden="true" />
-            </a>
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+            {/* Primary links: email, website, phone */}
+            <div className="flex items-center gap-2 sm:gap-2.5" role="group" aria-label="Primary links">
+              <a
+                href={`mailto:${VORQIVA_CONFIG.email}`}
+                aria-label={`Email ${VORQIVA_CONFIG.email}`}
+                title={`Email: ${VORQIVA_CONFIG.email}`}
+                className={PRIMARY_ICON_LINK_CLASS}
+              >
+                <Mail className="h-5 w-5" aria-hidden="true" />
+              </a>
 
-            <a
-              href={`mailto:${VORQIVA_CONFIG.email}`}
-              aria-label={`Email ${VORQIVA_CONFIG.email}`}
-              title={VORQIVA_CONFIG.email}
-              className={ICON_LINK_CLASS}
-            >
-              <Mail className="h-5 w-5" aria-hidden="true" />
-            </a>
+              <a
+                href={VORQIVA_CONFIG.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Website"
+                title={`Website: ${VORQIVA_CONFIG.website}`}
+                className={PRIMARY_ICON_LINK_CLASS}
+              >
+                <Globe className="h-5 w-5" aria-hidden="true" />
+              </a>
 
-            <a
-              href={VORQIVA_CONFIG.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Website"
-              title="Website"
-              className={ICON_LINK_CLASS}
-            >
-              <Globe className="h-5 w-5" aria-hidden="true" />
-            </a>
+              <a
+                href={VORQIVA_CONFIG.phoneHref}
+                aria-label={`Call ${VORQIVA_CONFIG.phoneDisplay}`}
+                title={`Call: ${VORQIVA_CONFIG.phoneDisplay}`}
+                className={PRIMARY_ICON_LINK_CLASS}
+              >
+                <Phone className="h-5 w-5" aria-hidden="true" />
+              </a>
+            </div>
 
-            <a
-              href={VORQIVA_CONFIG.socials.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              title="Instagram"
-              className={ICON_LINK_CLASS}
-            >
-              <Instagram className="h-5 w-5" aria-hidden="true" />
-            </a>
+            <span
+              className="hidden sm:inline-block h-6 w-[1px] bg-white/[0.12]"
+              aria-hidden="true"
+            />
 
-            <a
-              href={VORQIVA_CONFIG.socials.tiktokUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="TikTok"
-              title="TikTok"
-              className={ICON_LINK_CLASS}
-            >
-              <Music2 className="h-5 w-5" aria-hidden="true" />
-            </a>
+            {/* Secondary links: insta, TikTok, fb */}
+            <div className="flex items-center gap-2 sm:gap-2.5" role="group" aria-label="Secondary links">
+              <a
+                href={VORQIVA_CONFIG.socials.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                title={`Instagram: ${VORQIVA_CONFIG.socials.instagramHandle}`}
+                className={SECONDARY_ICON_LINK_CLASS}
+              >
+                <Instagram className="h-5 w-5" aria-hidden="true" />
+              </a>
 
-            <a
-              href={VORQIVA_CONFIG.socials.facebookUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={VORQIVA_CONFIG.socials.facebookLabel}
-              title={VORQIVA_CONFIG.socials.facebookLabel}
-              className={ICON_LINK_CLASS}
-            >
-              <Facebook className="h-5 w-5" aria-hidden="true" />
-            </a>
+              <a
+                href={VORQIVA_CONFIG.socials.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="TikTok"
+                title={`TikTok: ${VORQIVA_CONFIG.socials.tiktokHandle}`}
+                className={SECONDARY_ICON_LINK_CLASS}
+              >
+                <Music2 className="h-5 w-5" aria-hidden="true" />
+              </a>
+
+              <a
+                href={VORQIVA_CONFIG.socials.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={VORQIVA_CONFIG.socials.facebookLabel}
+                title={VORQIVA_CONFIG.socials.facebookLabel}
+                className={SECONDARY_ICON_LINK_CLASS}
+              >
+                <Facebook className="h-5 w-5" aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
 

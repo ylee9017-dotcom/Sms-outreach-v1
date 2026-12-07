@@ -96,3 +96,17 @@ test('all sample sites use design/color labels with 3 valid hex swatches and no 
     }
   }
 });
+
+test('VORQIVA_CONFIG defines valid primary links (email, website, phone) and secondary links (insta, tiktok, fb)', () => {
+  // Primary links
+  assert.equal(VORQIVA_CONFIG.email, 'graysonjames.roi@gmail.com');
+  assert.equal(VORQIVA_CONFIG.website, 'https://vorqiva.vercel.app');
+  assert.equal(VORQIVA_CONFIG.phoneDisplay, '+1 (909) 515-7207');
+  assert.equal(VORQIVA_CONFIG.phoneHref, 'tel:+19095157207');
+
+  // Secondary links
+  assert.equal(VORQIVA_CONFIG.socials.instagramUrl, 'https://instagram.com/vorq.iva');
+  assert.equal(VORQIVA_CONFIG.socials.tiktokUrl, 'https://tiktok.com/@vorq.iva');
+  assert.equal(VORQIVA_CONFIG.socials.facebookUrl, 'https://www.facebook.com/share/1Vfy5Ca86w/');
+});
+
