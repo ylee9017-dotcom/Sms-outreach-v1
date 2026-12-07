@@ -59,26 +59,99 @@ export function resolveSiteSelection(
   return { site: next.site, index: next.index, wasLocked: true };
 }
 
+export type DesignSlotStatus = 'open' | 'soon' | 'booked';
+
+export interface TierDesignSlot {
+  slotId: string;
+  tier: TierId;
+  slotIndex: number;
+  title: string;
+  status: DesignSlotStatus;
+  locked: boolean;
+  hue: number;
+  site: SampleSite | null;
+}
+
+export function buildTierDesignSlots(
+  sites: SampleSite[],
+  tier: TierId,
+  tierIndex: number,
+  totalSlots = 5,
+  openSlotLimit = 3,
+): TierDesignSlot[] {
+  const tierSites = getSitesForTier(sites, tier);
+  const slots: TierDesignSlot[] = [];
+
+  for (let i = 0; i < totalSlots; i++) {
+    const hue = (tierIndex * 70 + i * 37 + 215) % 360;
+    const isBookedSlot = i >= openSlotLimit;
+    const matchedSite = !isBookedSlot ? tierSites[i] ?? null : null;
+
+    let status: DesignSlotStatus = 'booked';
+    if (!isBookedSlot) {
+      status = matchedSite ? 'open' : 'soon';
+    }
+
+    slots.push({
+      slotId: `c-${tier}-${i}`,
+      tier,
+      slotIndex: i,
+      title: `Design ${i + 1}`,
+      status,
+      locked: isBookedSlot || Boolean(matchedSite?.locked),
+      hue,
+      site: matchedSite,
+    });
+  }
+
+  return slots;
+}
+
 export interface ClaimSubmissionPayload {
   name: string;
   phone: string;
-  tier: TierId;
+  email?: string;
+  businessName?: string;
+  businessPhone?: string;
+  serviceAreas?: string;
+  timings?: string;
+  experience?: string;
+  teamCount?: string;
+  tier: TierId | 'custom';
   site: string;
+  selectedLabel?: string;
   newsletter: boolean;
 }
 
 export function buildClaimPayload(input: {
   name: string;
   phone: string;
-  tier: TierConfig;
-  site: SampleSite;
+  email?: string;
+  businessName?: string;
+  businessPhone?: string;
+  serviceAreas?: string;
+  timings?: string;
+  experience?: string;
+  teamCount?: string;
+  tier: TierConfig | { id: 'custom'; label: string };
+  site: SampleSite | null;
+  selectedLabel?: string;
   newsletter: boolean;
 }): ClaimSubmissionPayload {
-  return {
+  const payload: ClaimSubmissionPayload = {
     name: input.name.trim(),
     phone: formatPhoneNumber(input.phone),
     tier: input.tier.id,
-    site: input.site.url,
+    site: input.site ? input.site.url : 'custom-package',
     newsletter: Boolean(input.newsletter),
   };
+  if (input.selectedLabel?.trim()) payload.selectedLabel = input.selectedLabel.trim();
+  if (input.email?.trim()) payload.email = input.email.trim();
+  if (input.businessName?.trim()) payload.businessName = input.businessName.trim();
+  if (input.businessPhone?.trim()) payload.businessPhone = formatPhoneNumber(input.businessPhone);
+  if (input.serviceAreas?.trim()) payload.serviceAreas = input.serviceAreas.trim();
+  if (input.timings?.trim()) payload.timings = input.timings.trim();
+  if (input.experience?.trim()) payload.experience = input.experience.trim();
+  if (input.teamCount?.trim()) payload.teamCount = input.teamCount.trim();
+  return payload;
 }

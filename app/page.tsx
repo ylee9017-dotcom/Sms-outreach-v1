@@ -1,14 +1,18 @@
 import React from 'react';
+import { Navbar } from '@/components/Navbar';
 import { HeroSection } from '@/components/HeroSection';
-import { TierShowcase } from '@/components/TierShowcase';
+import { DesignTierPicker } from '@/components/DesignTierPicker';
 import { FooterSection } from '@/components/FooterSection';
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen w-full overflow-x-hidden">
-      <HeroSection />
-      <TierShowcase />
+    <div className="min-h-screen bg-[var(--vq-bg)] text-[var(--vq-ink)] flex flex-col">
+      <Navbar />
+      <main className="flex-1">
+        <HeroSection />
+        <DesignTierPicker showInlineForm={true} />
+      </main>
       <FooterSection />
-    </main>
+    </div>
   );
 }

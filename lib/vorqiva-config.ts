@@ -71,7 +71,7 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       regularPrice: 500,
       salePrice: 349,
       carePlan: 'Includes $25/mo care plan — hosting, SSL, uptime & text updates',
-      summary: 'Clean launch-ready design customized with your business name, phone, and service area.',
+      summary: 'A clean, fast, mobile-ready site to get you online.',
     },
     value: {
       id: 'value',
@@ -79,7 +79,7 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       regularPrice: 900,
       salePrice: 699,
       carePlan: 'Includes $40/mo care plan — hosting, SSL, priority edits & call tracking',
-      summary: 'Conversion-focused layouts with interactive dispatch/service pickers and mobile call bars.',
+      summary: 'More pages, a stronger design, built to bring in calls.',
     },
     top: {
       id: 'top',
@@ -87,7 +87,7 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       regularPrice: 1500,
       salePrice: 1199,
       carePlan: 'Includes $75/mo care plan — first month free, priority support & edits',
-      summary: 'Flagship visual polish, fastest load speeds, and multi-point call & quote conversion paths.',
+      summary: 'Our premium build with the most polished, high-end look.',
     },
   },
   sites: [

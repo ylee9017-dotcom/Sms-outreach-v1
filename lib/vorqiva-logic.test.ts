@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { VORQIVA_CONFIG } from './vorqiva-config';
 import {
   buildClaimPayload,
+  buildTierDesignSlots,
   calculateSavings,
   findNextOpenSite,
   formatCurrency,
@@ -86,6 +87,32 @@ test('buildClaimPayload outputs exact schema {name, phone, tier, site, newslette
   });
 });
 
+test('buildClaimPayload correctly includes all business details, service areas, timings, experience & team count', () => {
+  const payload = buildClaimPayload({
+    name: 'Alex Mercer',
+    phone: '9095157207',
+    email: 'alex@mercertowing.com',
+    businessName: 'Mercer Towing & Recovery',
+    businessPhone: '9095550199',
+    serviceAreas: 'San Bernardino & Riverside',
+    timings: '24/7 Dispatch',
+    experience: '8+ Years',
+    teamCount: '4-6 Technicians',
+    tier: VORQIVA_CONFIG.tiers.budget,
+    site: VORQIVA_CONFIG.sites[5],
+    newsletter: true,
+  });
+  assert.equal(payload.email, 'alex@mercertowing.com');
+  assert.equal(payload.businessName, 'Mercer Towing & Recovery');
+  assert.equal(payload.businessPhone, '(909) 555-0199');
+  assert.equal(payload.serviceAreas, 'San Bernardino & Riverside');
+  assert.equal(payload.timings, '24/7 Dispatch');
+  assert.equal(payload.experience, '8+ Years');
+  assert.equal(payload.teamCount, '4-6 Technicians');
+  assert.equal(payload.phone, '(909) 515-7207');
+});
+
+
 test('all sample sites use design/color labels with 3 valid hex swatches and no business-written names', () => {
   const forbidden = /\b(Brooklyn|Pinnacle|Ironbridge|United State|Apex|Ironclad|Beacon|Rollback)\b/i;
   for (const site of VORQIVA_CONFIG.sites) {
@@ -109,4 +136,35 @@ test('VORQIVA_CONFIG defines valid primary links (email, website, phone) and sec
   assert.equal(VORQIVA_CONFIG.socials.tiktokUrl, 'https://tiktok.com/@vorq.iva');
   assert.equal(VORQIVA_CONFIG.socials.facebookUrl, 'https://www.facebook.com/share/1Vfy5Ca86w/');
 });
+
+test('buildTierDesignSlots produces 5 designs per tier with 3 open slots and 2 booked/locked slots', () => {
+  const budgetSlots = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'budget', 0);
+  assert.equal(budgetSlots.length, 5);
+  assert.equal(budgetSlots.filter((s) => !s.locked).length, 3);
+  assert.equal(budgetSlots.filter((s) => s.status === 'booked' && s.locked).length, 2);
+  assert.equal(budgetSlots[0].status, 'open');
+  assert.ok(budgetSlots[0].site?.url);
+
+  const topSlots = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'top', 2);
+  assert.equal(topSlots.length, 5);
+  assert.equal(topSlots.filter((s) => !s.locked).length, 3);
+  assert.equal(topSlots[2].status, 'soon');
+  assert.equal(topSlots[3].status, 'booked');
+});
+
+test('buildClaimPayload handles custom-package selections cleanly', () => {
+  const payload = buildClaimPayload({
+    name: 'Sam Taylor',
+    phone: '9095550111',
+    businessName: 'Taylor Plumbing',
+    tier: { id: 'custom', label: 'Custom professional package' },
+    site: null,
+    selectedLabel: 'Custom professional package (custom quote)',
+    newsletter: true,
+  });
+  assert.equal(payload.tier, 'custom');
+  assert.equal(payload.site, 'custom-package');
+  assert.equal(payload.selectedLabel, 'Custom professional package (custom quote)');
+});
+
 

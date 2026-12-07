@@ -1,29 +1,26 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ExternalLink,
   Lock,
   Maximize2,
   Phone,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { VORQIVA_CONFIG, type SampleSite, type TierId } from '@/lib/vorqiva-config';
 import {
-  buildClaimPayload,
   calculateSavings,
   formatCurrency,
-  formatPhoneNumber,
   getSitesForTier,
-  isValidUSPhone,
   resolveSiteSelection,
 } from '@/lib/vorqiva-logic';
 import { trackVorqivaEvent } from '@/lib/vorqiva-analytics';
+import { BookingWizard } from './BookingWizard';
 
 const MOBILE_SHORT_LABEL: Record<TierId, string> = {
   top: 'Top Tier',
@@ -67,17 +64,8 @@ export function TierShowcase() {
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [previewScale, setPreviewScale] = useState<number>(0.28);
 
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [newsletter, setNewsletter] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedName, setSubmittedName] = useState<string | null>(null);
-
-  const formStartedRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
   const previewBoxRef = useRef<HTMLDivElement | null>(null);
-  const nameInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tierSites = useMemo(
@@ -113,69 +101,61 @@ export function TierShowcase() {
       }
     };
     updateScale();
-    const ro = new ResizeObserver(updateScale);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [currentSite?.id]);
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [currentSite]);
 
   useEffect(() => {
-    if (!fullSampleOpen && !bookingModalOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => {
+    const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (bookingModalOpen) setBookingModalOpen(false);
-        else setFullSampleOpen(false);
+        else if (fullSampleOpen) setFullSampleOpen(false);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [fullSampleOpen, bookingModalOpen]);
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [bookingModalOpen, fullSampleOpen]);
 
   function showToast(msg: string) {
-    setToastMessage(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastMessage(msg);
     toastTimerRef.current = setTimeout(() => {
       setToastMessage(null);
-    }, 3800);
+    }, 3600);
   }
 
-  function handleTierChange(nextTier: TierId) {
-    setActiveTier(nextTier);
-    const nextSites = getSitesForTier(VORQIVA_CONFIG.sites, nextTier);
-    const resolved = resolveSiteSelection(nextSites, 0);
-    const safeIdx = resolved.index >= 0 ? resolved.index : 0;
-    setSiteIndex(safeIdx);
-    if (resolved.site) {
-      setPickedSiteId(resolved.site.id);
+  function handleTierChange(tierId: TierId) {
+    setActiveTier(tierId);
+    setSiteIndex(0);
+    const sites = getSitesForTier(VORQIVA_CONFIG.sites, tierId);
+    const firstOpen = sites.find((s) => !s.locked) ?? sites[0];
+    if (firstOpen) {
+      setPickedSiteId(firstOpen.id);
     }
-    const tierCfg = VORQIVA_CONFIG.tiers[nextTier];
+    const t = VORQIVA_CONFIG.tiers[tierId];
     trackVorqivaEvent('tier_tap', {
-      tierId: nextTier,
-      tierName: tierCfg.label,
-      salePrice: tierCfg.salePrice,
+      tierId: t.id,
+      tierName: t.label,
+      salePrice: t.salePrice,
     });
   }
 
-  function selectSiteAt(requestedIdx: number, source: 'arrow' | 'thumb' | 'swipe') {
-    const resolved = resolveSiteSelection(tierSites, requestedIdx);
-    if (resolved.wasLocked) {
-      showToast('That design was just claimed. Showing the next open design.');
+  function selectSiteAt(idx: number, source: 'thumb' | 'arrow' | 'swipe') {
+    const result = resolveSiteSelection(tierSites, idx);
+    if (!result || !result.site) return;
+    setSiteIndex(result.index);
+    setPickedSiteId(result.site.id);
+    if (result.wasLocked) {
+      showToast('That design was just claimed. Moving to the next open sample.');
     }
-    if (resolved.index >= 0 && resolved.site) {
-      setSiteIndex(resolved.index);
-      setPickedSiteId(resolved.site.id);
-      trackVorqivaEvent('site_pick', {
-        tierId: activeTier,
-        siteId: resolved.site.id,
-        siteName: resolved.site.name,
-        siteUrl: resolved.site.url,
-        action: source,
-      });
-    }
+    trackVorqivaEvent('site_pick', {
+      tierId: activeTier,
+      siteId: result.site.id,
+      siteName: result.site.name,
+      siteUrl: result.site.url,
+      action: source,
+    });
   }
 
   function handleOpenBookModal() {
@@ -185,8 +165,6 @@ export function TierShowcase() {
       return;
     }
     setPickedSiteId(currentSite.id);
-    setSubmittedName(null);
-    setFormError(null);
     setFullSampleOpen(false);
     setBookingModalOpen(true);
     trackVorqivaEvent('site_pick', {
@@ -196,89 +174,6 @@ export function TierShowcase() {
       siteUrl: currentSite.url,
       action: 'pick_button',
     });
-    setTimeout(() => {
-      nameInputRef.current?.focus();
-    }, 100);
-  }
-
-  function handleFormStart() {
-    if (formStartedRef.current) return;
-    formStartedRef.current = true;
-    trackVorqivaEvent('form_start', {
-      tierId: pickedSite?.tier ?? activeTier,
-      siteId: pickedSite?.id ?? '',
-    });
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setFormError(null);
-
-    const trimmedName = name.trim();
-    if (trimmedName.length < 2) {
-      setFormError('Please enter your name so we know who to send the preview to.');
-      return;
-    }
-    if (!isValidUSPhone(phone)) {
-      setFormError('Please enter a valid 10-digit mobile number.');
-      return;
-    }
-    if (!pickedSite) {
-      setFormError('Please pick a sample website first.');
-      return;
-    }
-
-    const chosenTierCfg = VORQIVA_CONFIG.tiers[pickedSite.tier];
-    const payload = buildClaimPayload({
-      name: trimmedName,
-      phone,
-      tier: chosenTierCfg,
-      site: pickedSite,
-      newsletter,
-    });
-
-    setIsSubmitting(true);
-    try {
-      if (VORQIVA_CONFIG.webhookEndpoint) {
-        const res = await fetch(VORQIVA_CONFIG.webhookEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(data.error || 'Could not submit your request. Please call us directly.');
-        }
-      }
-
-      if (VORQIVA_CONFIG.smsConfirmationEndpoint) {
-        fetch(VORQIVA_CONFIG.smsConfirmationEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: payload.phone,
-            name: payload.name,
-            siteName: pickedSite.name,
-          }),
-        }).catch(() => {});
-      }
-
-      trackVorqivaEvent('form_submit', {
-        tier: payload.tier,
-        site: payload.site,
-        hasNewsletter: payload.newsletter,
-      });
-
-      setSubmittedName(payload.name);
-    } catch (err) {
-      setFormError(
-        err instanceof Error
-          ? err.message
-          : 'Something went wrong. Please call us directly.',
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
   }
 
   function handleTouchStart(e: React.TouchEvent) {
@@ -300,21 +195,29 @@ export function TierShowcase() {
 
   return (
     <>
-      <div
-        className="bg-[#070a19] border-t border-white/[0.03] border-b border-white/[0.03]"
-        style={{
-          backgroundImage: 'radial-gradient(ellipse at 50% 45%, rgba(33, 23, 92, 0.14), transparent 65%)',
-        }}
-      >
-        <section
-          id="tiers"
-          className="mx-auto w-full max-w-[1320px] min-w-0 px-4 sm:px-8 pt-5 sm:pt-10 pb-0"
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-1.5 sm:gap-4 mb-2 sm:mb-3">
-            <h2 className="font-[var(--font-display)] text-lg sm:text-2xl font-bold tracking-[-0.03em] text-white">
-              1. Pick your package
+      <div id="showcase-container" className="mx-auto max-w-[1320px] px-3 sm:px-8 py-5 sm:py-8 space-y-4 sm:space-y-6">
+        {/* Toast */}
+        <AnimatePresence>
+          {toastMessage ? (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              role="status"
+              className="fixed top-16 left-1/2 -translate-x-1/2 z-50 rounded-[7px] bg-[#22103a] border border-[#a489ff] px-4 py-2 text-xs text-[#e5dbff] shadow-xl"
+            >
+              {toastMessage}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+
+        {/* Section 1: Pick Package */}
+        <section id="tiers" aria-label="Step 1: Pick your package">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-2 sm:mb-3">
+            <h2 className="text-base sm:text-xl font-bold font-[var(--font-display)] tracking-tight text-white flex items-center gap-2">
+              <span>1. Pick your package</span>
             </h2>
-            <p className="hidden md:block text-xs font-medium text-[#91e4ff]">
+            <p className="text-[11px] sm:text-xs text-[#91e4ff] font-medium truncate">
               {activeTierConfig.carePlan}
             </p>
           </div>
@@ -322,77 +225,54 @@ export function TierShowcase() {
           <div
             role="tablist"
             aria-label="Website packages"
-            className="grid grid-cols-3 gap-2 sm:gap-4"
+            className="grid grid-cols-3 gap-1.5 sm:gap-4"
           >
             {VORQIVA_CONFIG.tierOrder.map((tierId) => {
               const tier = VORQIVA_CONFIG.tiers[tierId];
-              const savings = calculateSavings(tier.regularPrice, tier.salePrice);
               const isSelected = activeTier === tierId;
+              const savings = calculateSavings(tier.regularPrice, tier.salePrice);
+              const desktopLabel = tier.label;
+              const mobileLabel = MOBILE_SHORT_LABEL[tierId] ?? tier.label;
 
               return (
                 <button
                   key={tierId}
-                  type="button"
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => handleTierChange(tierId)}
-                  style={
+                  className={`text-left rounded-[9px] sm:rounded-[12px] p-2.5 sm:p-5 transition-all duration-150 relative cursor-pointer border ${
                     isSelected
-                      ? {
-                          backgroundImage:
-                            'radial-gradient(ellipse at top right, rgba(50, 38, 114, 0.44), transparent 70%)',
-                        }
-                      : undefined
-                  }
-                  className={`relative overflow-hidden text-left rounded-[10px] p-2.5 sm:p-4 min-h-[74px] md:min-h-[110px] border transition-all duration-150 active:translate-y-[1px] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff] ${
-                    isSelected
-                      ? 'bg-[#10152b] text-white border-[#7463ef] shadow-[0_0_30px_rgba(99,67,226,0.18),inset_0_1px_0_rgba(158,142,249,0.33)]'
-                      : 'bg-gradient-to-br from-[#13172c]/55 to-[#090c1e] text-[#e6edff] border-[#4f587b]/35 hover:border-[#636798]/65'
+                      ? 'border-[#395adc] bg-gradient-to-b from-[#131d45] via-[#0b1230] to-[#070b1a] shadow-[0_0_0_1px_#395adc,0_8px_24px_rgba(57,90,220,0.28)]'
+                      : 'border-white/[0.08] bg-[#070b1a] hover:border-white/[0.18]'
                   }`}
                 >
-                  {isSelected ? (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-0 left-[22%] right-[22%] h-[2px] bg-gradient-to-r from-transparent via-[#c3b7ff] to-transparent shadow-[0_0_20px_#9b7bff]"
-                    />
-                  ) : null}
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
-                    <span className="text-xs sm:text-base font-bold font-[var(--font-display)] whitespace-nowrap truncate">
-                      <span className="sm:hidden">{MOBILE_SHORT_LABEL[tierId]}</span>
-                      <span className="hidden sm:inline">{tier.label}</span>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1 sm:mb-2">
+                    <span className="text-[11px] sm:text-sm font-semibold text-white truncate">
+                      <span className="hidden sm:inline">{desktopLabel}</span>
+                      <span className="sm:hidden">{mobileLabel}</span>
                     </span>
                     <span
-                      className={`inline-flex self-start items-center px-1.5 sm:px-2 py-0.5 rounded-[5px] text-[10px] sm:text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 border ${
+                      className={`text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-[4px] self-start sm:self-auto tabular-nums whitespace-nowrap ${
                         isSelected
-                          ? 'bg-[#7856d0]/20 border-[#a489ff]/35 text-[#d1c0ff]'
-                          : 'bg-white/[0.04] border-[#77839f]/25 text-[#9ca5ba]'
+                          ? 'bg-[#395adc]/35 text-[#91e4ff] border border-[#395adc]/60'
+                          : 'bg-white/[0.04] text-[#8c9ab3]'
                       }`}
                     >
                       Save ${savings}
                     </span>
                   </div>
 
-                  <div className="mt-1 sm:mt-2.5 flex flex-wrap items-baseline gap-x-1.5 sm:gap-x-2 tabular-nums">
-                    <span className="font-[var(--font-display)] text-base sm:text-2xl font-bold tracking-[-0.045em] text-white">
+                  <div className="flex items-baseline gap-1 sm:gap-2 mb-1 sm:mb-2">
+                    <span className="text-base sm:text-2xl font-bold tracking-tight text-white tabular-nums">
                       {formatCurrency(tier.salePrice)}
                     </span>
-                    <span
-                      className={`text-[11px] sm:text-sm line-through ${
-                        isSelected ? 'text-[#a3b1d1]' : 'text-[#7784a3]'
-                      }`}
-                    >
+                    <span className="text-[10px] sm:text-xs text-[#677797] line-through tabular-nums">
                       {formatCurrency(tier.regularPrice)}
                     </span>
                   </div>
 
-                  <p
-                    className={`mt-1 sm:mt-1.5 text-[10px] sm:text-xs leading-tight truncate ${
-                      isSelected ? 'text-[#cbd5f0]' : 'text-[#8b95ad]'
-                    }`}
-                  >
-                    <span className="sm:hidden">{tier.carePlan.split(' — ')[0]}</span>
-                    <span className="hidden sm:inline">{tier.carePlan}</span>
+                  <p className="text-[10px] sm:text-[11px] text-[#8c9ab3] leading-snug line-clamp-2 hidden sm:block">
+                    {tier.carePlan}
                   </p>
                 </button>
               );
@@ -400,146 +280,117 @@ export function TierShowcase() {
           </div>
         </section>
 
-        <section
-          id="samples"
-          className="mx-auto w-full max-w-[1320px] min-w-0 px-4 sm:px-8 pt-3 sm:pt-4 pb-8 sm:pb-14"
-        >
-          {/* Consolidated, zero-friction sample switcher row */}
-          <div className="flex items-center justify-between gap-2 mb-2 sm:mb-2.5 min-w-0">
+        {/* Section 2: Compact Design Switcher & Live Preview */}
+        <section id="samples" aria-label="Step 2: Choose your design sample">
+          {/* Zero-waste switcher bar */}
+          <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
             <div
               role="tablist"
               aria-label={`${activeTierConfig.label} design samples`}
-              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1"
+              className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 min-w-0"
             >
               {tierSites.map((site, idx) => {
-                const isCurrent = idx === siteIndex;
+                const isSelected = idx === siteIndex;
                 return (
                   <button
                     key={site.id}
-                    type="button"
                     role="tab"
-                    aria-selected={isCurrent}
+                    aria-selected={isSelected}
                     onClick={() => selectSiteAt(idx, 'thumb')}
-                    className={`inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-[7px] text-xs font-semibold whitespace-nowrap shrink-0 border transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#00e5ff] ${
-                      site.locked
-                        ? 'bg-[#090c1e]/60 border-white/[0.05] opacity-60 text-[#77839f]'
-                        : isCurrent
-                          ? 'bg-gradient-to-r from-[#123549] via-[#172847] to-[#292049] text-white border-[#4d6694] shadow-[0_0_12px_rgba(0,229,255,0.2),inset_0_1px_0_rgba(145,228,255,0.2)]'
-                          : 'bg-[#090c1e] text-[#939cb1] border-[#4f587b]/30 hover:text-white hover:border-[#636798]/60'
+                    className={`inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-all border shrink-0 cursor-pointer ${
+                      isSelected
+                        ? 'border-[#00e5ff] bg-white/[0.08] text-white shadow-[0_0_12px_rgba(0,229,255,0.22)]'
+                        : 'border-white/[0.08] bg-white/[0.02] text-[#8c9ab3] hover:text-white hover:border-white/[0.18]'
                     }`}
                   >
                     <ColorSwatches colors={site.colors} />
-                    <span className="truncate max-w-[125px] sm:max-w-none">{site.name}</span>
-                    {site.locked ? (
-                      <span className="text-[10px] text-[#a489ff] flex items-center gap-0.5 shrink-0">
-                        <Lock className="h-2.5 w-2.5" />
-                        <span>Claimed</span>
+                    <span className="truncate max-w-[130px] sm:max-w-none">{site.name}</span>
+                    {isSelected ? (
+                      <span className="text-[10px] text-[#00e5ff] font-semibold hidden sm:inline">
+                        Active
                       </span>
-                    ) : isCurrent ? (
-                      <span className="text-[10px] text-[#00e5ff] font-bold shrink-0">Active</span>
                     ) : null}
                   </button>
                 );
               })}
             </div>
 
-            {/* Compact Arrow Nav */}
-            <div className="flex items-center gap-1 shrink-0">
+            {/* Compact Arrows */}
+            <div className="flex items-center gap-1 shrink-0 bg-[#070b1a] border border-white/[0.08] rounded-[7px] p-0.5">
               <button
                 type="button"
                 onClick={() => selectSiteAt(siteIndex - 1, 'arrow')}
                 aria-label="Previous sample website"
-                className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-[7px] border border-[#4f587b]/35 bg-[#090c1e] text-[#d6dff5] hover:border-[#00e5ff]/60 active:scale-95 transition-all"
+                className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-[5px] text-[#cbd5f0] hover:text-white hover:bg-white/[0.06] active:scale-95 transition-all"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowLeft className="h-3.5 w-3.5" />
               </button>
-              <span className="text-xs font-semibold tabular-nums px-1 text-[#9ca5ba]">
+              <span className="text-[11px] font-mono text-[#8c9ab3] px-1.5 tabular-nums">
                 {siteIndex + 1}/{tierSites.length}
               </span>
               <button
                 type="button"
                 onClick={() => selectSiteAt(siteIndex + 1, 'arrow')}
                 aria-label="Next sample website"
-                className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-[7px] border border-[#4f587b]/35 bg-[#090c1e] text-[#d6dff5] hover:border-[#00e5ff]/60 active:scale-95 transition-all"
+                className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-[5px] text-[#cbd5f0] hover:text-white hover:bg-white/[0.06] active:scale-95 transition-all"
               >
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
-          <AnimatePresence>
-            {toastMessage ? (
-              <motion.div
-                role="status"
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="mb-2 rounded-[8px] border border-[#a489ff]/40 bg-[#15142b] px-3.5 py-2 text-xs font-medium text-[#d1c0ff]"
-              >
-                {toastMessage}
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-
+          {/* Desktop Preview Card */}
           {currentSite ? (
             <div
-              className="rounded-[12px] border border-[#636798]/30 bg-gradient-to-br from-[#0e182c] via-[#15142b] to-[#141026] shadow-[inset_0_1px_0_rgba(166,193,255,0.08)] overflow-hidden"
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
+              className="rounded-[10px] sm:rounded-[12px] border border-white/[0.08] bg-[#070c1a] overflow-hidden shadow-2xl"
             >
-              {/* Browser Window Frame */}
-              <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-[#090c1e] border-b border-white/[0.07]">
-                <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#00e5ff]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#395adc]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#7541d8]" />
+              {/* Minimal browser frame tab */}
+              <div className="px-3 sm:px-4 py-2 border-b border-white/[0.06] bg-[#050816] flex items-center justify-between gap-2 text-xs text-[#8c9ab3]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                    <span className="h-2 w-2 rounded-full bg-[#ff5f56]" />
+                    <span className="h-2 w-2 rounded-full bg-[#ffbd2e]" />
+                    <span className="h-2 w-2 rounded-full bg-[#27c93f]" />
+                  </span>
+                  <span className="truncate text-[11px] text-[#9ca5ba] font-mono">
+                    {activeTierConfig.label} · {currentSite.name}
+                  </span>
                 </div>
-
-                <div className="flex-1 min-w-0 max-w-xl px-2.5 py-1 rounded-[6px] bg-[#050816] border border-[#626d91]/25 text-[11px] sm:text-xs text-[#9ca5ba] truncate text-center">
-                  {activeTierConfig.label} · {currentSite.name}
-                </div>
-
                 <a
                   href={currentSite.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 min-h-[32px] sm:min-h-[38px] px-2 sm:px-2.5 py-1 rounded-[6px] text-xs font-semibold text-[#71b8ff] hover:text-[#00e5ff] hover:underline whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 text-[11px] text-[#00e5ff] hover:underline shrink-0 whitespace-nowrap"
                 >
                   <span>Open live</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
               </div>
 
-              {/* 16:9 Non-Scrollable Desktop Top Preview + Overlay Button */}
+              {/* Viewport Frame Box */}
               <div
                 ref={previewBoxRef}
-                className="relative w-full aspect-video overflow-hidden bg-[#050816] select-none"
+                className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[500px] overflow-hidden bg-white select-none"
               >
                 {currentSite.iframeBlocked ? (
-                  <div
-                    className="relative h-full w-full flex flex-col items-center justify-center p-4 sm:p-10 text-center text-white"
-                    style={{
-                      backgroundImage: 'radial-gradient(ellipse 70% 60% at 50% 45%, rgba(57, 90, 220, 0.25), transparent 70%)',
-                    }}
-                  >
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 vorqiva-grid-mask" />
-                    <p className="relative z-10 text-[11px] sm:text-xs font-semibold tracking-wide text-[#00e5ff] mb-1.5">
-                      Desktop Preview · Opens Live
+                  <div className="absolute inset-0 bg-[#090d22] flex flex-col items-center justify-center p-6 text-center text-white">
+                    <ColorSwatches colors={currentSite.colors} size="md" />
+                    <h3 className="text-base sm:text-lg font-bold text-white mt-2">
+                      {currentSite.name}
+                    </h3>
+                    <p className="text-xs text-[#8c9ab3] max-w-sm mt-1">
+                      {currentSite.tagline}
                     </p>
-                    <div className="relative z-10 inline-flex items-center gap-2.5">
-                      <ColorSwatches colors={currentSite.colors} size="md" />
-                      <h3 className="font-[var(--font-display)] text-base sm:text-2xl font-bold max-w-md">
-                        {currentSite.name}
-                      </h3>
-                    </div>
                     <a
                       href={currentSite.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="vorqiva-primary-btn relative z-10 mt-3 sm:mt-5 inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[7px] text-white text-xs sm:text-sm font-semibold active:translate-y-[1px] transition-all"
+                      className="vorqiva-primary-btn mt-4 inline-flex items-center gap-2 px-5 py-2 rounded-[7px] text-xs font-semibold"
                     >
                       <span>See full sample</span>
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </div>
                 ) : (
@@ -583,7 +434,7 @@ export function TierShowcase() {
                 )}
               </div>
 
-              {/* Sample Title, Price & Frictionless Book Demo CTA */}
+              {/* Sample Details & Action Bar */}
               <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#090c1e]/90 border-t border-white/[0.07]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <ColorSwatches colors={currentSite.colors} size="md" />
@@ -597,14 +448,15 @@ export function TierShowcase() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleOpenBookModal}
-                  className="vorqiva-primary-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[7px] text-white text-xs sm:text-sm font-semibold active:translate-y-[1px] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]"
-                >
-                  <span>Book Free Demo</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/book?tier=${activeTier}&sample=${currentSite.id}`}
+                    className="vorqiva-primary-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[7px] text-white text-xs sm:text-sm font-semibold active:translate-y-[1px] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]"
+                  >
+                    <span>Book Free Demo</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             </div>
           ) : null}
@@ -616,16 +468,16 @@ export function TierShowcase() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Full interactive sample: ${currentSite.name}`}
-          className="fixed inset-0 z-50 flex flex-col bg-[#050816]"
+          aria-label={`${currentSite.name} full sample preview`}
+          className="fixed inset-0 z-50 flex flex-col bg-[#050816] text-white"
         >
-          <div className="flex items-center justify-between gap-2 px-3 sm:px-5 h-14 bg-[#090c1e] text-white border-b border-white/[0.08] shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="h-14 px-4 bg-[#090c1e] border-b border-white/[0.08] flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setFullSampleOpen(false)}
                 aria-label="Close full sample preview"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-[7px] bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-[7px] bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -647,32 +499,32 @@ export function TierShowcase() {
                 href={currentSite.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-[5px] bg-white/[0.03] border border-[#495777] text-xs font-medium text-white hover:bg-[#4057e7]/15 whitespace-nowrap"
+                className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-[5px] bg-white/[0.03] border border-[#495777] text-xs font-medium text-white hover:bg-[#4057e7]/15 whitespace-nowrap"
               >
                 <span>New tab</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
-              <button
-                type="button"
-                onClick={handleOpenBookModal}
-                className="vorqiva-primary-btn inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-[7px] text-white text-xs sm:text-sm font-semibold active:scale-[0.98] transition-all whitespace-nowrap"
+              <Link
+                href={`/book?tier=${activeTier}&sample=${currentSite.id}`}
+                className="vorqiva-primary-btn inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-[7px] text-white text-xs font-semibold active:scale-[0.98] transition-all whitespace-nowrap"
               >
-                <span>Book Free Demo</span>
-              </button>
+                <span>Book This Design</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           </div>
 
-          <div className="flex-1 w-full bg-white overflow-hidden">
+          <div className="flex-1 w-full h-[calc(100vh-3.5rem)] bg-white">
             <iframe
               src={currentSite.url}
-              title={`${currentSite.name} full interactive preview`}
+              title={`${currentSite.name} full sample live`}
               className="w-full h-full border-0"
             />
           </div>
         </div>
       ) : null}
 
-      {/* Book Free Demo Modal */}
+      {/* Book Free Demo Modal using Multi-Step BookingWizard */}
       {bookingModalOpen ? (
         <div
           role="dialog"
@@ -681,187 +533,31 @@ export function TierShowcase() {
           onClick={(e) => {
             if (e.target === e.currentTarget) setBookingModalOpen(false);
           }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#050816]/80 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050816]/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto"
         >
-          <div className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-[12px] border border-[#636798]/35 bg-[#090c1e] text-white shadow-2xl p-5 sm:p-7 max-h-[92vh] overflow-y-auto">
-            {submittedName ? (
-              <div className="space-y-4" role="status" aria-live="polite">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="vorqiva-primary-btn inline-flex h-11 w-11 items-center justify-center rounded-full text-white shrink-0">
-                    <Check className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setBookingModalOpen(false)}
-                    aria-label="Close confirmation"
-                    className="inline-flex items-center justify-center w-11 h-11 rounded-[7px] bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <h2
-                  id="claim-modal-title"
-                  className="font-[var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-white"
-                >
-                  You&apos;re all set, {submittedName}! Your free website demo link will be texted within 1 business hour.
-                </h2>
-                <p className="text-sm text-[#9ca5ba]">
-                  Selected design: <strong className="text-white">{pickedSite?.name}</strong> ({VORQIVA_CONFIG.tiers[pickedSite?.tier ?? activeTier].label} · {formatCurrency(VORQIVA_CONFIG.tiers[pickedSite?.tier ?? activeTier].salePrice)}).
-                </p>
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-3">
-                  <a
-                    href={VORQIVA_CONFIG.phoneHref}
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-[7px] bg-[#112c29] border border-[#429686] text-[#8ee5c7] text-sm font-semibold hover:bg-[#163935] transition-colors"
-                  >
-                    <Phone className="h-4 w-4" aria-hidden="true" />
-                    <span>Call {VORQIVA_CONFIG.phoneDisplay}</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubmittedName(null);
-                      setBookingModalOpen(false);
-                    }}
-                    className="min-h-[44px] px-4 py-2 text-sm font-semibold text-[#9ca5ba] hover:text-white"
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2
-                      id="claim-modal-title"
-                      className="font-[var(--font-display)] text-xl sm:text-2xl font-bold tracking-tight text-white"
-                    >
-                      Book Free Website Demo
-                    </h2>
-                    <p className="mt-1 text-sm text-[#9ca5ba]">
-                      We&apos;ll customize this sample with your business info and text your live demo link in 1 business hour.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setBookingModalOpen(false)}
-                    aria-label="Close booking form"
-                    className="inline-flex items-center justify-center w-11 h-11 rounded-[7px] bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
-
-                {pickedSite ? (
-                  <div className="rounded-[8px] border border-[#626d91]/30 bg-[#070c1a] px-3.5 py-2.5 text-sm">
-                    <p className="inline-flex items-center gap-2 font-semibold text-[#00e5ff]">
-                      <ColorSwatches colors={pickedSite.colors} />
-                      <span>Selected: {pickedSite.name}</span>
-                    </p>
-                    <p className="text-[#cbd5f0] tabular-nums mt-0.5">
-                      {VORQIVA_CONFIG.tiers[pickedSite.tier].label} ·{' '}
-                      {formatCurrency(VORQIVA_CONFIG.tiers[pickedSite.tier].salePrice)}{' '}
-                      <span className="line-through text-xs text-[#7784a3]">
-                        {formatCurrency(VORQIVA_CONFIG.tiers[pickedSite.tier].regularPrice)}
-                      </span>
-                    </p>
-                  </div>
-                ) : null}
-
-                <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label
-                        htmlFor="lead-name"
-                        className="block text-sm font-semibold text-white mb-1.5"
-                      >
-                        Your name
-                      </label>
-                      <input
-                        ref={nameInputRef}
-                        id="lead-name"
-                        name="name"
-                        type="text"
-                        autoComplete="name"
-                        required
-                        value={name}
-                        onFocus={handleFormStart}
-                        onChange={(e) => {
-                          handleFormStart();
-                          setName(e.target.value);
-                        }}
-                        placeholder="Alex Mercer"
-                        className="w-full min-h-[48px] px-3.5 rounded-[7px] border border-[#626d91]/30 bg-[#070c1a] text-[#d6dff5] placeholder:text-[#667591] text-base focus:outline-none focus:ring-2 focus:ring-[#395adc]"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="lead-phone"
-                        className="block text-sm font-semibold text-white mb-1.5"
-                      >
-                        Mobile phone
-                      </label>
-                      <input
-                        id="lead-phone"
-                        name="phone"
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel"
-                        required
-                        value={phone}
-                        onFocus={handleFormStart}
-                        onChange={(e) => {
-                          handleFormStart();
-                          setPhone(formatPhoneNumber(e.target.value));
-                        }}
-                        placeholder="(909) 555-0148"
-                        className="w-full min-h-[48px] px-3.5 rounded-[7px] border border-[#626d91]/30 bg-[#070c1a] text-[#d6dff5] placeholder:text-[#667591] text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-[#395adc]"
-                      />
-                    </div>
-                  </div>
-
-                  <label className="flex items-start gap-3 min-h-[44px] pt-1 cursor-pointer text-sm text-[#9ca5ba]">
-                    <input
-                      type="checkbox"
-                      checked={newsletter}
-                      onChange={(e) => setNewsletter(e.target.checked)}
-                      className="mt-0.5 h-5 w-5 rounded border-[#4f587b]/50 accent-[#395adc] shrink-0"
-                    />
-                    <span>Send occasional website tips &amp; seasonal offers (optional).</span>
-                  </label>
-
-                  {formError ? (
-                    <p role="alert" className="text-sm font-semibold text-[#fca5a5]">
-                      {formError}
-                    </p>
-                  ) : null}
-
-                  <div className="pt-1 space-y-2.5">
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="vorqiva-primary-btn w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-8 py-3 rounded-[7px] text-white text-base font-semibold disabled:opacity-60 active:translate-y-[1px] active:scale-[0.98] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e5ff]"
-                    >
-                      <span>{isSubmitting ? 'Sending demo link...' : 'Send My Free Demo Link'}</span>
-                    </button>
-                    <p className="flex items-center justify-center gap-1.5 text-xs text-[#9ca5ba]">
-                      <ShieldCheck className="h-4 w-4 text-[#00e5ff] shrink-0" aria-hidden="true" />
-                      <span>100% Free · No credit card · Texted in 1 business hour</span>
-                    </p>
-                  </div>
-                </form>
-              </div>
-            )}
+          <div className="relative w-full sm:max-w-xl my-auto">
+            <div className="absolute top-4 right-4 z-10">
+              <button
+                type="button"
+                onClick={() => setBookingModalOpen(false)}
+                aria-label="Close booking form"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.08] text-white hover:bg-white/[0.18] transition-all"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <BookingWizard
+              isModal={true}
+              initialTier={pickedSite?.tier ?? activeTier}
+              initialSiteId={pickedSite?.id}
+              onClose={() => setBookingModalOpen(false)}
+            />
           </div>
         </div>
       ) : null}
 
-      {/* Mobile-First Thumb Zone Sticky Bar */}
-      <div
-        className="fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.08] bg-[#050816]/95 backdrop-blur-xl text-white px-3 sm:px-4 py-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]"
-      >
+      {/* Mobile-First Sticky Bar */}
+      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.08] bg-[#050816]/95 backdrop-blur-xl text-white px-3 sm:px-4 py-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-[1320px] grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3">
           <a
             href={VORQIVA_CONFIG.phoneHref}
@@ -874,13 +570,12 @@ export function TierShowcase() {
             </span>
           </a>
 
-          <button
-            type="button"
-            onClick={handleOpenBookModal}
+          <Link
+            href={`/book?tier=${activeTier}&sample=${currentSite?.id ?? ''}`}
             className="vorqiva-primary-btn inline-flex items-center justify-center min-h-[44px] px-3 sm:px-5 py-2 rounded-[7px] text-xs sm:text-sm font-semibold text-white active:scale-[0.98] transition-all whitespace-nowrap"
           >
             Book Free Demo
-          </button>
+          </Link>
         </div>
       </div>
     </>

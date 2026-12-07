@@ -16,23 +16,36 @@ export async function POST(req: NextRequest) {
     if (!isValidUSPhone(phone)) {
       return NextResponse.json({ error: 'Please enter a valid 10-digit US phone number.' }, { status: 400 });
     }
-    if (!tier || !site) {
-      return NextResponse.json({ error: 'Please select a package and sample design.' }, { status: 400 });
+    if (!tier || (!site && tier !== 'custom')) {
+      return NextResponse.json({ error: 'Please pick a design first.' }, { status: 400 });
     }
 
-    // Forward to external webhook/email notification service if configured via env var
     const externalWebhook = process.env.VORQIVA_LEAD_WEBHOOK_URL;
     if (externalWebhook) {
       await fetch(externalWebhook, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, tier, site, newsletter, receivedAt: new Date().toISOString() }),
+        body: JSON.stringify({
+          ...body,
+          name,
+          phone,
+          tier,
+          site: site || 'custom-package',
+          newsletter,
+          receivedAt: new Date().toISOString(),
+        }),
       });
     }
 
     return NextResponse.json({
       ok: true,
-      received: { name, phone, tier, site, newsletter },
+      received: {
+        name,
+        phone,
+        tier,
+        site: site || 'custom-package',
+        newsletter,
+      },
     });
   } catch {
     return NextResponse.json({ error: 'Invalid request payload.' }, { status: 400 });
