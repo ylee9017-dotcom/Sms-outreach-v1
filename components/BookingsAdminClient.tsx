@@ -126,6 +126,8 @@ export function BookingsAdminClient() {
     };
   }, []);
 
+  const isAdmin = isAuthorizedAdminUser(user);
+
   useEffect(() => {
     if (!authReady || !isAdmin) return;
     let active = true;
@@ -145,8 +147,6 @@ export function BookingsAdminClient() {
     void loadAnalytics();
     return () => { active = false; };
   }, [authReady, isAdmin]);
-
-  const isAdmin = isAuthorizedAdminUser(user);
 
   const fetchBookingsList = useCallback(async (): Promise<BookingRecord[]> => {
     try {
