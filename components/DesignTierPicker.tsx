@@ -151,6 +151,27 @@ export function DesignTierPicker({
   } | null>(null);
 
   useEffect(() => {
+    trackVorqivaEvent('page_view', { page: 'design_picker' });
+  }, []);
+
+  useEffect(() => {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-analytics-tier]'));
+    if (!targets.length || typeof IntersectionObserver === 'undefined') return;
+    const seen = new Set<string>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const tierId = entry.target.getAttribute('data-analytics-tier') || '';
+        if (!tierId || seen.has(tierId)) return;
+        seen.add(tierId);
+        trackVorqivaEvent('tier_view', { tierId });
+      });
+    }, { threshold: 0.25 });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, [filterTier]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && previewSite) setPreviewSite(null);
     };
@@ -216,7 +237,7 @@ export function DesignTierPicker({
             const openCount = slots.filter((s) => !s.locked).length;
 
             return (
-              <section key={tierId} aria-labelledby={`tier-heading-${tierId}`} className="space-y-2.5">
+              <section key={tierId} data-analytics-tier={tierId} aria-labelledby={`tier-heading-${tierId}`} className="space-y-2.5">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <h2
@@ -273,14 +294,15 @@ export function DesignTierPicker({
                         {!slot.locked && slot.site ? (
                           <ThumbnailLivePreview
                             site={slot.site}
-                            onOpenPreview={() =>
+                            onOpenPreview={() => {
+                              trackVorqivaEvent('sample_view', { tierId, siteId: slot.site!.id, designNumber: slot.slotIndex + 1, source: 'thumbnail' });
                               setPreviewSite({
                                 site: slot.site!,
                                 tier: tierId,
                                 slotId: slot.slotId,
                                 designNumber: slot.slotIndex + 1,
-                              })
-                            }
+                              });
+                            }}
                           />
                         ) : (
                           <div
@@ -331,14 +353,15 @@ export function DesignTierPicker({
                             {slot.site ? (
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  trackVorqivaEvent('sample_view', { tierId, siteId: slot.site!.id, designNumber: slot.slotIndex + 1, source: 'preview_button' });
                                   setPreviewSite({
                                     site: slot.site!,
                                     tier: tierId,
                                     slotId: slot.slotId,
                                     designNumber: slot.slotIndex + 1,
-                                  })
-                                }
+                                  });
+                                }}
                                 className="flex-1 min-w-0 min-h-[38px] px-1.5 py-2 rounded-[10px] border-2 border-[var(--vq-brand)] text-[var(--vq-brand)] text-xs font-bold hover:bg-[var(--vq-soft)] transition-colors whitespace-nowrap"
                               >
                                 Preview
@@ -381,7 +404,10 @@ export function DesignTierPicker({
           </div>
           <button
             type="button"
-            onClick={handleSelectCustom}
+            onClick={() => {
+              trackVorqivaEvent('booking_cta_click', { action: 'custom_package' });
+              handleSelectCustom();
+            }}
             className="min-h-[42px] px-4 py-2.5 rounded-[10px] border-2 border-[var(--vq-brand)] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-sm font-bold hover:opacity-95 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
             Ask for a custom package
@@ -504,7 +530,10 @@ export function DesignTierPicker({
             </span>
             <button
               type="button"
-              onClick={scrollToForm}
+              onClick={() => {
+                trackVorqivaEvent('booking_cta_click', { action: 'continue_to_booking' });
+                scrollToForm();
+              }}
               className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
             >
               Continue
