@@ -129,7 +129,7 @@ service cloud.firestore {
         request.resource.data.keys().hasAll(['event', 'timestamp', 'visitorId', 'path', 'referrer', 'device', 'createdAt'])
         && request.resource.data.keys().hasOnly([
           'event', 'timestamp', 'visitorId', 'path', 'referrer', 'device', 'createdAt',
-          'page', 'tierId', 'siteId', 'designNumber', 'source', 'action'
+          'page', 'tierId', 'siteId', 'siteUrl', 'designNumber', 'source', 'action'
         ])
         && request.resource.data.event in [
           'page_view', 'tier_view', 'sample_view', 'tier_tap',
