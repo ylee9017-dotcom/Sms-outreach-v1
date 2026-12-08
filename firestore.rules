@@ -122,6 +122,32 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(bookingId);
     }
 
+    // Anonymous, non-sensitive product analytics. Public clients may append events;
+    // only authorized admins can read them. Events cannot be edited or deleted by clients.
+    match /analyticsEvents/{eventId} {
+      allow create: if
+        request.resource.data.keys().hasAll(['event', 'timestamp', 'visitorId', 'path', 'referrer', 'device', 'createdAt'])
+        && request.resource.data.keys().hasOnly([
+          'event', 'timestamp', 'visitorId', 'path', 'referrer', 'device', 'createdAt',
+          'page', 'tierId', 'siteId', 'designNumber', 'source', 'action'
+        ])
+        && request.resource.data.event in [
+          'page_view', 'tier_view', 'sample_view', 'tier_tap',
+          'site_pick', 'booking_cta_click', 'form_start', 'form_submit'
+        ]
+        && request.resource.data.timestamp is string
+        && request.resource.data.visitorId is string
+        && request.resource.data.visitorId.size() <= 80
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 300
+        && request.resource.data.referrer is string
+        && request.resource.data.referrer.size() <= 500
+        && request.resource.data.device in ['mobile', 'desktop']
+        && request.resource.data.createdAt is timestamp;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
     match /admins/{adminUid} {
       allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
       allow list, create, update, delete: if false;
