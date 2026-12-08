@@ -90,6 +90,8 @@ export function BookingsAdminClient() {
   const [resendingId, setResendingId] = useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = useState('');
   const [showSetupHelp, setShowSetupHelp] = useState(false);
+  const [analyticsEvents, setAnalyticsEvents] = useState<Array<Record<string, unknown>>>([]);
+  const [isClearingTests, setIsClearingTests] = useState(false);
 
   const [mailInfo, setMailInfo] = useState<MailConfigInfo>({
     mailConfigured: false,
@@ -123,6 +125,26 @@ export function BookingsAdminClient() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!authReady || !isAdmin) return;
+    let active = true;
+    const loadAnalytics = async () => {
+      try {
+        const analyticsQuery = query(
+          collection(db, 'analyticsEvents'),
+          orderBy('createdAt', 'desc'),
+          limit(1000),
+        );
+        const snap = await getDocs(analyticsQuery);
+        if (active) setAnalyticsEvents(snap.docs.map((item) => item.data() as Record<string, unknown>));
+      } catch (error) {
+        console.warn('Could not load analytics:', error);
+      }
+    };
+    void loadAnalytics();
+    return () => { active = false; };
+  }, [authReady, isAdmin]);
 
   const isAdmin = isAuthorizedAdminUser(user);
 
@@ -285,6 +307,49 @@ export function BookingsAdminClient() {
     };
   }, [bookings]);
 
+  const analyticsSummary = useMemo(() => {
+    const count = (eventName: string) => analyticsEvents.filter((event) => event.event === eventName).length;
+    const uniqueVisitors = new Set(analyticsEvents.map((event) => String(event.visitorId || '')).filter(Boolean)).size;
+    const sampleViews = new Map<string, number>();
+    analyticsEvents.filter((event) => event.event === 'sample_view').forEach((event) => {
+      const key = String(event.siteId || 'Unknown sample');
+      sampleViews.set(key, (sampleViews.get(key) || 0) + 1);
+    });
+    return {
+      pageViews: count('page_view'),
+      visitors: uniqueVisitors,
+      sampleViews: count('sample_view'),
+      selections: count('site_pick'),
+      formStarts: count('form_start'),
+      formSubmits: count('form_submit'),
+      topSamples: Array.from(sampleViews.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8),
+    };
+  }, [analyticsEvents]);
+
+  async function handleClearTestBookings() {
+    if (!window.confirm('Permanently delete ALL booking records and booked time slots? Analytics and admin accounts will be kept.')) return;
+    setIsClearingTests(true);
+    setActionFeedback('');
+    try {
+      const [bookingSnap, slotSnap] = await Promise.all([
+        getDocs(collection(db, 'bookings')),
+        getDocs(collection(db, 'bookedSlots')),
+      ]);
+      const refs = [...bookingSnap.docs, ...slotSnap.docs].map((item) => item.ref);
+      for (let start = 0; start < refs.length; start += 450) {
+        const batch = writeBatch(db);
+        refs.slice(start, start + 450).forEach((ref) => batch.delete(ref));
+        await batch.commit();
+      }
+      setBookings([]);
+      setActionFeedback(`Deleted ${bookingSnap.size} test booking(s) and ${slotSnap.size} time slot(s). Analytics and admin accounts were preserved.`);
+    } catch (error) {
+      setActionFeedback(error instanceof Error ? error.message : 'Could not clear test bookings.');
+    } finally {
+      setIsClearingTests(false);
+    }
+  }
+
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return bookings.filter((b) => {
@@ -393,6 +458,15 @@ export function BookingsAdminClient() {
 
           <button
             type="button"
+            onClick={() => void handleClearTestBookings()}
+            disabled={isClearingTests}
+            className="min-h-[38px] px-3 py-1.5 rounded-[9px] border border-[#c0392b]/40 bg-[var(--vq-bg)] text-xs font-bold text-[#c0392b] disabled:opacity-50"
+          >
+            {isClearingTests ? 'Clearing...' : 'Clear test bookings & times'}
+          </button>
+
+          <button
+            type="button"
             onClick={() => void loadBookings()}
             disabled={loading}
             className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[9px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-xs font-bold text-[var(--vq-ink)] hover:border-[var(--vq-brand)]"
@@ -464,6 +538,45 @@ export function BookingsAdminClient() {
           </div>
         </div>
       </div>
+
+      {/* Anonymous R&D Analytics */}
+      <section className="rounded-[16px] border border-[var(--vq-line)] bg-[var(--vq-card)] p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-[var(--font-display)] text-lg font-extrabold text-[var(--vq-ink)]">Website R&D analytics</h2>
+            <p className="text-xs text-[var(--vq-mute)]">Anonymous events stored in Firestore · latest 1,000 events</p>
+          </div>
+          <button type="button" onClick={() => window.location.reload()} className="text-xs font-bold text-[var(--vq-brand)]">Reload</button>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {[
+            ['Page views', analyticsSummary.pageViews],
+            ['Unique visitors', analyticsSummary.visitors],
+            ['Sample previews', analyticsSummary.sampleViews],
+            ['Design selections', analyticsSummary.selections],
+            ['Form starts', analyticsSummary.formStarts],
+            ['Form submits', analyticsSummary.formSubmits],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="rounded-[10px] bg-[var(--vq-bg)] border border-[var(--vq-line)] p-3">
+              <div className="text-[11px] font-semibold text-[var(--vq-mute)]">{label}</div>
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-[var(--vq-ink)]">{value}</div>
+            </div>
+          ))}
+        </div>
+        <div>
+          <h3 className="text-sm font-bold text-[var(--vq-ink)] mb-2">Most viewed samples</h3>
+          {analyticsSummary.topSamples.length ? (
+            <div className="space-y-2">
+              {analyticsSummary.topSamples.map(([sample, views]) => (
+                <div key={sample} className="flex items-center justify-between gap-3 text-xs">
+                  <span className="truncate text-[var(--vq-ink)]">{sample}</span>
+                  <strong className="tabular-nums text-[var(--vq-brand)]">{views} views</strong>
+                </div>
+              ))}
+            </div>
+          ) : <p className="text-xs text-[var(--vq-mute)]">No tracked sample views yet. New visits will appear here.</p>}
+        </div>
+      </section>
 
       {/* Filters & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
