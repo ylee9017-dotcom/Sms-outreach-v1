@@ -61,6 +61,10 @@ export function FooterSection() {
                 Book Demo
               </Link>
               <span aria-hidden="true">·</span>
+              <Link href="/bookings" className="hover:text-[var(--vq-ink)] transition-colors">
+                Manage
+              </Link>
+              <span aria-hidden="true">·</span>
               <Link href="/contact" className="hover:text-[var(--vq-ink)] transition-colors">
                 Contact
               </Link>

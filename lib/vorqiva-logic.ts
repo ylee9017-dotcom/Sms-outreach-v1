@@ -108,6 +108,8 @@ export function buildTierDesignSlots(
 }
 
 export interface ClaimSubmissionPayload {
+  bookingId?: string;
+  bookingCode?: string;
   name: string;
   phone: string;
   email?: string;
@@ -120,10 +122,17 @@ export interface ClaimSubmissionPayload {
   tier: TierId | 'custom';
   site: string;
   selectedLabel?: string;
+  demoDate?: string;
+  demoTime?: string;
+  timezone?: string;
+  slotKey?: string;
+  notes?: string;
   newsletter: boolean;
 }
 
 export function buildClaimPayload(input: {
+  bookingId?: string;
+  bookingCode?: string;
   name: string;
   phone: string;
   email?: string;
@@ -136,6 +145,11 @@ export function buildClaimPayload(input: {
   tier: TierConfig | { id: 'custom'; label: string };
   site: SampleSite | null;
   selectedLabel?: string;
+  demoDate?: string;
+  demoTime?: string;
+  timezone?: string;
+  slotKey?: string;
+  notes?: string;
   newsletter: boolean;
 }): ClaimSubmissionPayload {
   const payload: ClaimSubmissionPayload = {
@@ -145,6 +159,8 @@ export function buildClaimPayload(input: {
     site: input.site ? input.site.url : 'custom-package',
     newsletter: Boolean(input.newsletter),
   };
+  if (input.bookingId?.trim()) payload.bookingId = input.bookingId.trim();
+  if (input.bookingCode?.trim()) payload.bookingCode = input.bookingCode.trim();
   if (input.selectedLabel?.trim()) payload.selectedLabel = input.selectedLabel.trim();
   if (input.email?.trim()) payload.email = input.email.trim();
   if (input.businessName?.trim()) payload.businessName = input.businessName.trim();
@@ -153,5 +169,10 @@ export function buildClaimPayload(input: {
   if (input.timings?.trim()) payload.timings = input.timings.trim();
   if (input.experience?.trim()) payload.experience = input.experience.trim();
   if (input.teamCount?.trim()) payload.teamCount = input.teamCount.trim();
+  if (input.demoDate?.trim()) payload.demoDate = input.demoDate.trim();
+  if (input.demoTime?.trim()) payload.demoTime = input.demoTime.trim();
+  if (input.timezone?.trim()) payload.timezone = input.timezone.trim();
+  if (input.slotKey?.trim()) payload.slotKey = input.slotKey.trim();
+  if (input.notes?.trim()) payload.notes = input.notes.trim();
   return payload;
 }

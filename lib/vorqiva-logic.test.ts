@@ -152,6 +152,16 @@ test('buildTierDesignSlots produces 5 designs per tier with 3 open slots and 2 b
   assert.equal(topSlots[3].status, 'booked');
 });
 
+import {
+  DEMO_TIME_SLOTS,
+  escapeHtml,
+  getUpcomingDemoDates,
+  isValidEmailAddress,
+  sanitizeEmailHeader,
+  toSlotKey,
+  validateWebhookUrl,
+} from './booking-slots';
+
 test('buildClaimPayload handles custom-package selections cleanly', () => {
   const payload = buildClaimPayload({
     name: 'Sam Taylor',
@@ -167,4 +177,24 @@ test('buildClaimPayload handles custom-package selections cleanly', () => {
   assert.equal(payload.selectedLabel, 'Custom professional package (custom quote)');
 });
 
+test('toSlotKey encodes ISO date and demo time slot deterministically', () => {
+  assert.equal(toSlotKey('2026-12-08', '10:30 AM'), '2026-12-08_1030');
+  assert.equal(toSlotKey('2026-12-08', '03:30 PM'), '2026-12-08_1530');
+  assert.equal(DEMO_TIME_SLOTS.length, 6);
+});
 
+test('getUpcomingDemoDates skips Sundays and generates requested count', () => {
+  const dates = getUpcomingDemoDates(new Date('2026-12-12T12:00:00Z'), 5); // Saturday
+  assert.equal(dates.length, 5);
+  assert.equal(dates[0]?.dateIso, '2026-12-14'); // skips Sunday 2026-12-13
+});
+
+test('email and webhook security helpers escape HTML, strip CRLF, and block local SSRF hosts', () => {
+  assert.equal(escapeHtml('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+  assert.equal(sanitizeEmailHeader('Demo\r\nBcc: attacker@evil.com'), 'Demo Bcc: attacker@evil.com');
+  assert.equal(isValidEmailAddress('owner@business.com'), true);
+  assert.equal(isValidEmailAddress('bad<email>@x.com'), false);
+  assert.equal(validateWebhookUrl('http://127.0.0.1:8080/hook'), null);
+  assert.equal(validateWebhookUrl('http://169.254.169.254/latest'), null);
+  assert.equal(validateWebhookUrl('https://hooks.zapier.com/hooks/catch/123/abc'), 'https://hooks.zapier.com/hooks/catch/123/abc');
+});

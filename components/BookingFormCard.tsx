@@ -1,7 +1,26 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Phone } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  ExternalLink,
+  Mail,
+  Phone,
+} from 'lucide-react';
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
 import { VORQIVA_CONFIG, type SampleSite, type TierId } from '@/lib/vorqiva-config';
 import {
   buildClaimPayload,
@@ -9,6 +28,22 @@ import {
   isValidUSPhone,
   type ClaimSubmissionPayload,
 } from '@/lib/vorqiva-logic';
+import {
+  DEMO_TIMEZONES,
+  DEMO_TIME_SLOTS,
+  generateBookingCode,
+  generateBookingId,
+  getUpcomingDemoDates,
+  isValidEmailAddress,
+  toSlotKey,
+  type EmailDeliveryStatus,
+} from '@/lib/booking-slots';
+import {
+  db,
+  handleFirestoreError,
+  OperationType,
+  testFirestoreConnection,
+} from '@/lib/firebase-client';
 import { trackVorqivaEvent } from '@/lib/vorqiva-analytics';
 
 export type PickedSelection =
@@ -36,6 +71,8 @@ const PREVIEW_WIDTH = 1280;
 const PREVIEW_HEIGHT = 720;
 
 export function BookingFormCard({ selection, onResetSelection }: BookingFormCardProps) {
+  const upcomingDates = useMemo(() => getUpcomingDemoDates(new Date(), 8), []);
+
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -45,18 +82,71 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
   const [timings, setTimings] = useState('');
   const [experience, setExperience] = useState('');
   const [teamCount, setTeamCount] = useState('');
+  const [notes, setNotes] = useState('');
   const [showOpsFields, setShowOpsFields] = useState(false);
   const [newsletter, setNewsletter] = useState(true);
 
+  const [demoDate, setDemoDate] = useState<string>(() => upcomingDates[0]?.dateIso ?? '');
+  const [demoTime, setDemoTime] = useState<string>(DEMO_TIME_SLOTS[1]);
+  const [timezone, setTimezone] = useState<string>(DEMO_TIMEZONES[0]);
+  const [bookedSlotKeys, setBookedSlotKeys] = useState<Set<string>>(() => new Set());
+  const [slotsLoading, setSlotsLoading] = useState(true);
+
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedData, setSubmittedData] = useState<ClaimSubmissionPayload | null>(null);
-  const [mailtoFallback, setMailtoFallback] = useState('#');
+  const [submittedData, setSubmittedData] = useState<{
+    payload: ClaimSubmissionPayload;
+    emailStatus: EmailDeliveryStatus;
+    notifyEmail: string;
+    mailtoUrl: string;
+    gmailComposeUrl: string;
+  } | null>(null);
 
   const quickPreviewRef = useRef<HTMLDivElement | null>(null);
   const [quickPreviewScale, setQuickPreviewScale] = useState(0.25);
 
   const selectedSite = selection?.kind === 'design' ? selection.site : null;
+
+  useEffect(() => {
+    let active = true;
+    async function loadBookedSlots() {
+      await testFirestoreConnection();
+      try {
+        const slotsQuery = query(
+          collection(db, 'bookedSlots'),
+          where('status', 'in', ['booked', 'blocked']),
+          limit(100),
+        );
+        const snap = await getDocs(slotsQuery);
+        if (!active) return;
+        const keys = new Set<string>();
+        snap.forEach((docSnap) => {
+          keys.add(docSnap.id);
+        });
+        setBookedSlotKeys(keys);
+
+        // If default selected time slot is already booked, pick the first available one
+        const firstDate = upcomingDates[0]?.dateIso ?? '';
+        const currentKey = toSlotKey(firstDate, DEMO_TIME_SLOTS[1]);
+        if (keys.has(currentKey)) {
+          const openSlot = DEMO_TIME_SLOTS.find((slot) => !keys.has(toSlotKey(firstDate, slot)));
+          if (openSlot) {
+            setDemoTime(openSlot);
+          }
+        }
+      } catch (err) {
+        if (active) {
+          console.error('Could not load slot availability:', err);
+        }
+      } finally {
+        if (active) setSlotsLoading(false);
+      }
+    }
+    void loadBookedSlots();
+    return () => {
+      active = false;
+    };
+  }, [upcomingDates]);
 
   useEffect(() => {
     if (!selectedSite || selectedSite.iframeBlocked || submittedData) return;
@@ -74,6 +164,15 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
     return () => observer.disconnect();
   }, [selectedSite, submittedData]);
 
+  function handleDateSelect(nextDateIso: string) {
+    setDemoDate(nextDateIso);
+    const currentKey = toSlotKey(nextDateIso, demoTime);
+    if (bookedSlotKeys.has(currentKey)) {
+      const firstFree = DEMO_TIME_SLOTS.find((slot) => !bookedSlotKeys.has(toSlotKey(nextDateIso, slot)));
+      setDemoTime(firstFree ?? '');
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg('');
@@ -82,15 +181,24 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       setErrorMsg('Please pick a design first.');
       return;
     }
+    if (!demoDate || !demoTime) {
+      setErrorMsg('Please choose an available demo date and time slot.');
+      return;
+    }
+    const chosenSlotKey = toSlotKey(demoDate, demoTime);
+    if (bookedSlotKeys.has(chosenSlotKey)) {
+      setErrorMsg('That demo slot was just booked. Please choose another available time.');
+      return;
+    }
     if (name.trim().length < 2) {
       setErrorMsg('Please enter your name.');
       return;
     }
     if (!isValidUSPhone(phone)) {
-      setErrorMsg('Please enter a valid 10-digit phone number.');
+      setErrorMsg('Please enter a valid 10-digit US phone number.');
       return;
     }
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (email.trim() && !isValidEmailAddress(email)) {
       setErrorMsg('Please enter a valid email address or leave it blank.');
       return;
     }
@@ -100,7 +208,12 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
         ? { id: 'custom' as const, label: selection.label }
         : VORQIVA_CONFIG.tiers[selection.tier];
 
+    const bookingId = generateBookingId();
+    const bookingCode = generateBookingCode();
+
     const payload = buildClaimPayload({
+      bookingId,
+      bookingCode,
       name: name.trim(),
       phone,
       businessName: businessName.trim(),
@@ -113,46 +226,89 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       tier: tierObj,
       site: selection.kind === 'design' ? selection.site : null,
       selectedLabel: `${selection.label} (${selection.price})`,
+      demoDate,
+      demoTime,
+      timezone,
+      slotKey: chosenSlotKey,
+      notes: notes.trim(),
       newsletter,
     });
 
-    const mailBody = [
-      'New website booking',
-      '',
-      `Package: ${selection.label} (${selection.price})`,
-      `Name: ${payload.name}`,
-      `Phone: ${payload.phone}`,
-      `Business: ${payload.businessName || '-'}`,
-      `Business Phone: ${payload.businessPhone || payload.phone}`,
-      `Email: ${payload.email || '-'}`,
-      `Service Areas: ${payload.serviceAreas || '-'}`,
-      `Timings: ${payload.timings || '-'}`,
-      `Experience: ${payload.experience || '-'}`,
-      `Team Members: ${payload.teamCount || '-'}`,
-      `Newsletter: ${payload.newsletter ? 'Yes' : 'No'}`,
-    ].join('\n');
-
-    setMailtoFallback(
-      `mailto:${VORQIVA_CONFIG.email}?subject=${encodeURIComponent(
-        `New booking: ${selection.label}`,
-      )}&body=${encodeURIComponent(mailBody)}`,
-    );
-
     setIsSubmitting(true);
     try {
-      if (VORQIVA_CONFIG.webhookEndpoint) {
-        const res = await fetch(VORQIVA_CONFIG.webhookEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(data.error || 'Submission failed. Please try again.');
-        }
+      // 1. Dispatch server email alert and obtain fallback links
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const apiData = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(apiData.error || 'Submission failed. Please try again.');
       }
 
-      setSubmittedData(payload);
+      const emailDeliveryStatus: EmailDeliveryStatus =
+        apiData.emailStatus === 'sent' ||
+        apiData.emailStatus === 'not_configured' ||
+        apiData.emailStatus === 'failed'
+          ? apiData.emailStatus
+          : 'pending';
+
+      // 2. Atomically lock the slot and record the booking in Firestore
+      try {
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'bookedSlots', chosenSlotKey), {
+          date: demoDate,
+          timeSlot: demoTime,
+          status: 'booked',
+          bookingId,
+          createdAt: serverTimestamp(),
+        });
+        batch.set(doc(db, 'bookings', bookingId), {
+          bookingCode,
+          name: payload.name,
+          phone: payload.phone,
+          email: payload.email ?? '',
+          businessName: payload.businessName ?? '',
+          businessPhone: payload.businessPhone ?? payload.phone,
+          serviceAreas: payload.serviceAreas ?? '',
+          timings: payload.timings ?? '',
+          experience: payload.experience ?? '',
+          teamCount: payload.teamCount ?? '',
+          tier: payload.tier,
+          site: payload.site,
+          selectedLabel: payload.selectedLabel ?? `${selection.label} (${selection.price})`,
+          demoDate,
+          demoTime,
+          timezone,
+          slotKey: chosenSlotKey,
+          notes: payload.notes ?? '',
+          newsletter: payload.newsletter,
+          status: 'pending',
+          emailDeliveryStatus,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      } catch (fsErr) {
+        handleFirestoreError(fsErr, OperationType.WRITE, `bookings/${bookingId}`);
+      }
+
+      setBookedSlotKeys((prev) => {
+        const next = new Set(prev);
+        next.add(chosenSlotKey);
+        return next;
+      });
+
+      setSubmittedData({
+        payload,
+        emailStatus: emailDeliveryStatus,
+        notifyEmail: typeof apiData.notifyEmail === 'string' ? apiData.notifyEmail : VORQIVA_CONFIG.email,
+        mailtoUrl: typeof apiData.mailtoUrl === 'string' ? apiData.mailtoUrl : '#',
+        gmailComposeUrl:
+          typeof apiData.gmailComposeUrl === 'string' ? apiData.gmailComposeUrl : '#',
+      });
+
       trackVorqivaEvent('form_submit', {
         tierId: payload.tier,
         siteId: payload.site,
@@ -166,6 +322,9 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
   }
 
   if (submittedData) {
+    const { payload, emailStatus, notifyEmail, mailtoUrl, gmailComposeUrl } = submittedData;
+    const selectedDateMeta = upcomingDates.find((d) => d.dateIso === payload.demoDate);
+
     return (
       <section
         id="form"
@@ -175,75 +334,112 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vq-soft)] text-[var(--vq-ok)]">
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </div>
+          <p className="font-mono text-xs font-bold tracking-wider uppercase text-[var(--vq-brand)]">
+            Booking {payload.bookingCode}
+          </p>
           <h2 className="font-[var(--font-display)] text-2xl font-extrabold text-[var(--vq-ink)]">
             You&apos;re booked!
           </h2>
           <p className="text-sm sm:text-base text-[var(--vq-mute)] max-w-md mx-auto">
-            We&apos;ll send your ready website link within 1 hour to{' '}
-            <strong className="text-[var(--vq-ink)] font-mono tabular-nums">
-              {submittedData.phone}
-            </strong>
-            .
+            Your demo is scheduled for{' '}
+            <strong className="text-[var(--vq-ink)]">
+              {selectedDateMeta ? selectedDateMeta.fullLabel : payload.demoDate} at{' '}
+              {payload.demoTime}
+            </strong>{' '}
+            and we&apos;ll reach out to{' '}
+            <strong className="text-[var(--vq-ink)] font-mono tabular-nums">{payload.phone}</strong>.
           </p>
 
+          <div
+            className={`max-w-md mx-auto rounded-[10px] px-3.5 py-2.5 text-xs border ${
+              emailStatus === 'sent'
+                ? 'border-[var(--vq-ok)]/30 bg-[var(--vq-ok)]/10 text-[var(--vq-ink)]'
+                : 'border-[var(--vq-line)] bg-[var(--vq-soft)] text-[var(--vq-mute)]'
+            }`}
+          >
+            {emailStatus === 'sent' ? (
+              <span>
+                Email notification sent automatically to{' '}
+                <strong className="text-[var(--vq-ink)]">{notifyEmail}</strong>.
+              </span>
+            ) : (
+              <span>
+                Booking saved to our schedule. Use the button below to open a pre-filled email copy to{' '}
+                <strong className="text-[var(--vq-ink)]">{notifyEmail}</strong> if needed.
+              </span>
+            )}
+          </div>
+
           <div className="mt-4 rounded-[12px] border border-[var(--vq-line)] bg-[var(--vq-bg)] p-4 text-left text-xs space-y-1.5 max-w-md mx-auto">
-            {submittedData.selectedLabel ? (
+            {payload.selectedLabel ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Selected:</span>{' '}
-                <strong className="text-[var(--vq-ink)]">{submittedData.selectedLabel}</strong>
+                <strong className="text-[var(--vq-ink)]">{payload.selectedLabel}</strong>
               </div>
             ) : null}
             <div>
-              <span className="text-[var(--vq-mute)]">Name:</span>{' '}
-              <span className="text-[var(--vq-ink)]">{submittedData.name}</span>
+              <span className="text-[var(--vq-mute)]">Demo slot:</span>{' '}
+              <strong className="text-[var(--vq-ink)]">
+                {payload.demoDate} · {payload.demoTime} ({payload.timezone})
+              </strong>
             </div>
-            {submittedData.businessName ? (
+            <div>
+              <span className="text-[var(--vq-mute)]">Name:</span>{' '}
+              <span className="text-[var(--vq-ink)]">{payload.name}</span>
+            </div>
+            {payload.businessName ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Business:</span>{' '}
-                <span className="text-[var(--vq-ink)]">{submittedData.businessName}</span>
+                <span className="text-[var(--vq-ink)]">{payload.businessName}</span>
               </div>
             ) : null}
-            {submittedData.businessPhone ? (
+            {payload.businessPhone ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Business Phone:</span>{' '}
                 <span className="text-[var(--vq-ink)] font-mono tabular-nums">
-                  {submittedData.businessPhone}
+                  {payload.businessPhone}
                 </span>
               </div>
             ) : null}
-            {submittedData.email ? (
+            {payload.email ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Email:</span>{' '}
-                <span className="text-[var(--vq-ink)]">{submittedData.email}</span>
+                <span className="text-[var(--vq-ink)]">{payload.email}</span>
               </div>
             ) : null}
-            {submittedData.serviceAreas ? (
+            {payload.serviceAreas ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Service Areas:</span>{' '}
-                <span className="text-[var(--vq-ink)]">{submittedData.serviceAreas}</span>
+                <span className="text-[var(--vq-ink)]">{payload.serviceAreas}</span>
               </div>
             ) : null}
-            {submittedData.timings ? (
+            {payload.timings ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Timings:</span>{' '}
-                <span className="text-[var(--vq-ink)]">{submittedData.timings}</span>
+                <span className="text-[var(--vq-ink)]">{payload.timings}</span>
               </div>
             ) : null}
-            {submittedData.experience ? (
+            {payload.experience ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Experience:</span>{' '}
-                <span className="text-[var(--vq-ink)]">{submittedData.experience}</span>
+                <span className="text-[var(--vq-ink)]">{payload.experience}</span>
               </div>
             ) : null}
-            {submittedData.teamCount ? (
+            {payload.teamCount ? (
               <div>
                 <span className="text-[var(--vq-mute)]">Team Members:</span>{' '}
-                <span className="text-[var(--vq-ink)]">{submittedData.teamCount}</span>
+                <span className="text-[var(--vq-ink)]">{payload.teamCount}</span>
+              </div>
+            ) : null}
+            {payload.notes ? (
+              <div>
+                <span className="text-[var(--vq-mute)]">Notes:</span>{' '}
+                <span className="text-[var(--vq-ink)]">{payload.notes}</span>
               </div>
             ) : null}
           </div>
 
-          <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-2.5 max-w-md mx-auto">
+          <div className="pt-3 flex flex-wrap items-center justify-center gap-2.5 max-w-md mx-auto">
             <a
               href={VORQIVA_CONFIG.phoneHref}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[10px] border-2 border-[var(--vq-brand)] text-[var(--vq-brand)] text-sm font-bold hover:bg-[var(--vq-soft)] transition-colors whitespace-nowrap"
@@ -253,10 +449,20 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
             </a>
 
             <a
-              href={mailtoFallback}
+              href={gmailComposeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-xs font-bold text-[var(--vq-ink)] hover:border-[var(--vq-brand)] transition-colors"
+            >
+              <Mail className="h-3.5 w-3.5 text-[var(--vq-brand)]" aria-hidden="true" />
+              <span>Open in Gmail</span>
+            </a>
+
+            <a
+              href={mailtoUrl}
               className="text-xs font-bold text-[var(--vq-brand)] hover:underline px-3 py-2"
             >
-              Send email copy
+              Email app copy
             </a>
 
             <button
@@ -267,7 +473,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
               }}
               className="text-xs font-semibold text-[var(--vq-mute)] hover:text-[var(--vq-ink)] px-2 py-2"
             >
-              Pick another
+              Book another demo
             </button>
           </div>
         </div>
@@ -281,7 +487,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       className="scroll-mt-20 rounded-[16px] border border-[var(--vq-line)] bg-[var(--vq-card)] p-5 sm:p-6"
     >
       <h2 className="font-[var(--font-display)] text-xl sm:text-[22px] font-extrabold text-[var(--vq-ink)]">
-        Almost there
+        Book your live demo
       </h2>
 
       <p className="mt-1 text-sm sm:text-[15px] text-[var(--vq-mute)] mb-4">
@@ -360,7 +566,95 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Demo Date & Time Slot Scheduler */}
+        <div className="rounded-[12px] border border-[var(--vq-line)] bg-[var(--vq-bg)] p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--vq-ink)]">
+              <Calendar className="h-4 w-4 text-[var(--vq-brand)]" aria-hidden="true" />
+              <span>Pick demo day &amp; time</span>
+            </span>
+
+            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--vq-mute)]">
+              <span className="sr-only">Timezone</span>
+              <select
+                aria-label="Timezone"
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                className="rounded-[8px] border border-[var(--vq-line)] bg-[var(--vq-card)] px-2 py-1 text-xs font-semibold text-[var(--vq-ink)] focus:outline-none focus:border-[var(--vq-brand)]"
+              >
+                {DEMO_TIMEZONES.map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5" role="group" aria-label="Demo date">
+            {upcomingDates.map((d) => {
+              const active = demoDate === d.dateIso;
+              return (
+                <button
+                  key={d.dateIso}
+                  type="button"
+                  onClick={() => handleDateSelect(d.dateIso)}
+                  aria-pressed={active}
+                  className={`py-2 px-1.5 rounded-[9px] border-2 text-center transition-all ${
+                    active
+                      ? 'border-[var(--vq-brand)] bg-[var(--vq-soft)] text-[var(--vq-brand)]'
+                      : 'border-[var(--vq-line)] bg-[var(--vq-card)] text-[var(--vq-ink)] hover:border-[var(--vq-brand)]/60'
+                  }`}
+                >
+                  <span className="block text-[10px] font-bold uppercase tracking-wide opacity-75">
+                    {d.dayShort}
+                  </span>
+                  <span className="block text-xs font-extrabold whitespace-nowrap">
+                    {d.dateShort}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-[var(--vq-mute)]">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Available times (15-min live walkthrough)</span>
+              </span>
+              {slotsLoading ? <span>Checking open slots...</span> : null}
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label="Demo time slot">
+              {DEMO_TIME_SLOTS.map((slot) => {
+                const slotKey = toSlotKey(demoDate, slot);
+                const isTaken = bookedSlotKeys.has(slotKey);
+                const active = demoTime === slot && !isTaken;
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    disabled={isTaken}
+                    onClick={() => setDemoTime(slot)}
+                    aria-pressed={active}
+                    className={`min-h-[38px] px-2 py-1.5 rounded-[9px] border-2 text-xs font-bold transition-all whitespace-nowrap ${
+                      isTaken
+                        ? 'border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-lock)] line-through cursor-not-allowed opacity-60'
+                        : active
+                          ? 'border-[var(--vq-brand)] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)]'
+                          : 'border-[var(--vq-line)] bg-[var(--vq-card)] text-[var(--vq-ink)] hover:border-[var(--vq-brand)]/60'
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label htmlFor="book-name" className="block text-sm font-semibold text-[var(--vq-ink)] mb-1">
@@ -519,6 +813,20 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
                   className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
                 />
               </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="book-notes" className="block text-xs font-semibold text-[var(--vq-ink)] mb-1">
+                  Notes for your demo
+                </label>
+                <input
+                  id="book-notes"
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Any specific features, colors, or questions?"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
+                />
+              </div>
             </div>
           ) : null}
         </div>
@@ -538,7 +846,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
           disabled={isSubmitting}
           className="w-full min-h-[48px] px-5 py-3 rounded-[10px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-base font-bold hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60"
         >
-          {isSubmitting ? 'Booking your design...' : 'Book my design'}
+          {isSubmitting ? 'Booking your demo...' : 'Book my design'}
         </button>
 
         {errorMsg ? (

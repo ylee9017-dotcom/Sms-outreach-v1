@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { label: 'Home', href: '/' },
   { label: 'Packages', href: '/packages' },
   { label: 'Samples', href: '/samples' },
-  { label: 'Book Demo', href: '/book' },
+  { label: 'Bookings', href: '/bookings' },
   { label: 'Contact', href: '/contact' },
 ];
 

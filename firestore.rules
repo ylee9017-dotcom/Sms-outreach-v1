@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email in ['ylee9017@gmail.com', 'graysonjames.roi@gmail.com']
+        )
+      );
+    }
+
+    function isValidBookedSlot(data) {
+      return data.keys().hasAll(['date', 'timeSlot', 'status', 'bookingId', 'createdAt'])
+        && data.keys().hasOnly(['date', 'timeSlot', 'status', 'bookingId', 'createdAt'])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.timeSlot is string && data.timeSlot.size() >= 4 && data.timeSlot.size() <= 16
+        && data.status in ['booked', 'blocked']
+        && isValidId(data.bookingId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBookingData(data) {
+      return data.keys().hasAll([
+          'bookingCode', 'name', 'phone', 'email', 'businessName', 'businessPhone',
+          'serviceAreas', 'timings', 'experience', 'teamCount', 'tier', 'site',
+          'selectedLabel', 'demoDate', 'demoTime', 'timezone', 'slotKey', 'notes',
+          'newsletter', 'status', 'emailDeliveryStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingCode', 'name', 'phone', 'email', 'businessName', 'businessPhone',
+          'serviceAreas', 'timings', 'experience', 'teamCount', 'tier', 'site',
+          'selectedLabel', 'demoDate', 'demoTime', 'timezone', 'slotKey', 'notes',
+          'newsletter', 'status', 'emailDeliveryStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.bookingCode is string && data.bookingCode.size() >= 4 && data.bookingCode.size() <= 24 && data.bookingCode.matches('^[A-Z0-9\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30
+        && data.email is string && data.email.size() <= 160
+        && data.businessName is string && data.businessName.size() <= 120
+        && data.businessPhone is string && data.businessPhone.size() <= 30
+        && data.serviceAreas is string && data.serviceAreas.size() <= 240
+        && data.timings is string && data.timings.size() <= 120
+        && data.experience is string && data.experience.size() <= 80
+        && data.teamCount is string && data.teamCount.size() <= 80
+        && data.tier in ['budget', 'value', 'top', 'custom']
+        && data.site is string && data.site.size() >= 1 && data.site.size() <= 300
+        && data.selectedLabel is string && data.selectedLabel.size() >= 1 && data.selectedLabel.size() <= 160
+        && data.demoDate is string && data.demoDate.size() == 10 && data.demoDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.demoTime is string && data.demoTime.size() >= 4 && data.demoTime.size() <= 24
+        && data.timezone is string && data.timezone.size() >= 2 && data.timezone.size() <= 64
+        && data.slotKey is string && data.slotKey.size() == 15 && data.slotKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
+        && data.notes is string && data.notes.size() <= 500
+        && data.newsletter is bool
+        && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+        && data.emailDeliveryStatus in ['pending', 'sent', 'not_configured', 'failed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /bookedSlots/{slotKey} {
+      allow get: if isValidId(slotKey);
+      allow list: if resource.data.status in ['booked', 'blocked'];
+      allow create: if isValidId(slotKey)
+        && slotKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
+        && isValidBookedSlot(incoming())
+        && incoming().createdAt == request.time
+        && (
+          (isAdmin() && incoming().status == 'blocked') ||
+          (incoming().status == 'booked' && existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId)))
+        );
+      allow update: if isAdmin()
+        && isValidId(slotKey)
+        && isValidBookedSlot(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'bookingId']);
+      allow delete: if isAdmin() && isValidId(slotKey);
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isAdmin() && isValidId(bookingId);
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId)
+        && isValidBookingData(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/bookedSlots/$(incoming().slotKey))
+        && getAfter(/databases/$(database)/documents/bookedSlots/$(incoming().slotKey)).data.bookingId == bookingId
+        && getAfter(/databases/$(database)/documents/bookedSlots/$(incoming().slotKey)).data.date == incoming().demoDate
+        && getAfter(/databases/$(database)/documents/bookedSlots/$(incoming().slotKey)).data.timeSlot == incoming().demoTime;
+      allow update: if isAdmin()
+        && isValidId(bookingId)
+        && isValidBookingData(incoming())
+        && incoming().bookingCode == existing().bookingCode
+        && incoming().slotKey == existing().slotKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'emailDeliveryStatus', 'notes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

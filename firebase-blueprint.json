@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "BookedSlot": {
+      "title": "BookedSlot",
+      "description": "Public, PII-free reservation lock for a specific demo date and time slot.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "ISO date string (YYYY-MM-DD).",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "description": "Display time label for the slot (e.g. 10:30 AM).",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "description": "Slot availability lock state.",
+          "enum": ["booked", "blocked"]
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Reference ID of the booking or admin_block.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the slot was locked."
+        }
+      },
+      "required": ["date", "timeSlot", "status", "bookingId", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Demo booking request with client contact details, chosen website design, and scheduled demo time.",
+      "type": "object",
+      "properties": {
+        "bookingCode": {
+          "type": "string",
+          "description": "Human-readable booking reference code.",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Client full name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Client primary phone number.",
+          "minLength": 7,
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "description": "Client email address for sending the preview link.",
+          "maxLength": 160
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Business name.",
+          "maxLength": 120
+        },
+        "businessPhone": {
+          "type": "string",
+          "description": "Public business phone number.",
+          "maxLength": 30
+        },
+        "serviceAreas": {
+          "type": "string",
+          "description": "Cities or corridors served.",
+          "maxLength": 240
+        },
+        "timings": {
+          "type": "string",
+          "description": "Operating hours.",
+          "maxLength": 120
+        },
+        "experience": {
+          "type": "string",
+          "description": "Years in business.",
+          "maxLength": 80
+        },
+        "teamCount": {
+          "type": "string",
+          "description": "Team members count.",
+          "maxLength": 80
+        },
+        "tier": {
+          "type": "string",
+          "description": "Selected package tier.",
+          "enum": ["budget", "value", "top", "custom"]
+        },
+        "site": {
+          "type": "string",
+          "description": "Sample design URL or custom-package identifier.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "selectedLabel": {
+          "type": "string",
+          "description": "Display label for selected tier and design.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "demoDate": {
+          "type": "string",
+          "description": "Scheduled demo date (YYYY-MM-DD).",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "demoTime": {
+          "type": "string",
+          "description": "Scheduled demo time slot.",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "timezone": {
+          "type": "string",
+          "description": "Client selected timezone label.",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "slotKey": {
+          "type": "string",
+          "description": "Matching bookedSlots document ID (YYYY-MM-DD_HHMM).",
+          "minLength": 15,
+          "maxLength": 15,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional demo notes from client or admin.",
+          "maxLength": 500
+        },
+        "newsletter": {
+          "type": "boolean",
+          "description": "Whether the visitor opted into updates."
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the demo booking.",
+          "enum": ["pending", "confirmed", "completed", "cancelled"]
+        },
+        "emailDeliveryStatus": {
+          "type": "string",
+          "description": "Email alert delivery state.",
+          "enum": ["pending", "sent", "not_configured", "failed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "bookingCode",
+        "name",
+        "phone",
+        "email",
+        "businessName",
+        "businessPhone",
+        "serviceAreas",
+        "timings",
+        "experience",
+        "teamCount",
+        "tier",
+        "site",
+        "selectedLabel",
+        "demoDate",
+        "demoTime",
+        "timezone",
+        "slotKey",
+        "notes",
+        "newsletter",
+        "status",
+        "emailDeliveryStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/bookedSlots/{slotKey}": {
+      "schema": { "$ref": "#/entities/BookedSlot" },
+      "description": "Public slot availability locks without PII to prevent double-booking."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Demo bookings containing client PII; readable and manageable exclusively by verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin identities for managing bookings."
+    }
+  }
+}
