@@ -76,6 +76,55 @@ export function getMailTransportStatus(): MailTransportStatus {
   return { configured: false, provider: 'none', notifyEmail };
 }
 
+export async function verifyMailTransport(): Promise<{
+  verified: boolean;
+  provider: MailTransportStatus['provider'];
+  reason?: string;
+}> {
+  const status = getMailTransportStatus();
+  if (!status.configured) {
+    return { verified: false, provider: 'none', reason: 'Mail transport not configured.' };
+  }
+  if (status.provider !== 'smtp') {
+    return { verified: true, provider: status.provider };
+  }
+  const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
+  const smtpUser = process.env.SMTP_USER?.trim() || '';
+  const rawSmtpPass = process.env.SMTP_PASS?.trim() || '';
+  const smtpPass = smtpHost.toLowerCase().includes('gmail.com')
+    ? rawSmtpPass.replace(/\s+/g, '')
+    : rawSmtpPass;
+
+  if (!smtpUser.includes('@') && smtpHost.toLowerCase().includes('gmail.com')) {
+    return {
+      verified: false,
+      provider: 'smtp',
+      reason: 'SMTP_USER must be your full Gmail email address (e.g. ylee9017@gmail.com).',
+    };
+  }
+
+  try {
+    const smtpPort = Number(process.env.SMTP_PORT || '465');
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: Number.isFinite(smtpPort) ? smtpPort : 465,
+      secure: (Number.isFinite(smtpPort) ? smtpPort : 465) === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+    await transporter.verify();
+    return { verified: true, provider: 'smtp' };
+  } catch (err) {
+    return {
+      verified: false,
+      provider: 'smtp',
+      reason: err instanceof Error ? err.message : 'SMTP authentication failed.',
+    };
+  }
+}
+
 export function buildBookingEmailText(booking: BookingEmailPayload): string {
   return [
     `New Demo Booking — ${booking.bookingCode}`,

@@ -11,6 +11,7 @@ import {
   getMailTransportStatus,
   resolveNotifyRecipients,
   sendBookingNotificationEmail,
+  verifyMailTransport,
   type BookingEmailPayload,
 } from '@/lib/booking-mailer';
 
@@ -19,13 +20,25 @@ function str(val: unknown, maxLen: number): string {
   return val.trim().slice(0, maxLen);
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const status = getMailTransportStatus();
+  const shouldVerify = req.nextUrl.searchParams.get('verify') === '1';
+  if (!shouldVerify) {
+    return NextResponse.json({
+      ok: true,
+      mailConfigured: status.configured,
+      provider: status.provider,
+      notifyEmail: status.notifyEmail,
+    });
+  }
+  const check = await verifyMailTransport();
   return NextResponse.json({
     ok: true,
     mailConfigured: status.configured,
     provider: status.provider,
     notifyEmail: status.notifyEmail,
+    smtpVerified: check.verified,
+    ...(check.reason ? { reason: check.reason } : {}),
   });
 }
 
