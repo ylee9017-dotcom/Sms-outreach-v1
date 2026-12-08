@@ -46,8 +46,21 @@ function getServerThemeSnapshot() {
   return false;
 }
 
+function subscribeNoop() {
+  return () => {};
+}
+
+function getTrue() {
+  return true;
+}
+
+function getFalse() {
+  return false;
+}
+
 export function FooterSection() {
   const isDark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+  const isMounted = useSyncExternalStore(subscribeNoop, getTrue, getFalse);
 
   function toggleTheme() {
     document.documentElement.classList.toggle('dark', !isDark);
@@ -203,7 +216,7 @@ export function FooterSection() {
         {/* Bottom Hairline Legal Bar */}
         <div className="border-t border-[var(--vq-line)] pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--vq-mute)]">
           <p>
-            &copy; {new Date().getFullYear()} {VORQIVA_CONFIG.brand}. All rights reserved.
+            &copy; {isMounted ? new Date().getFullYear() : 2026} {VORQIVA_CONFIG.brand}. All rights reserved.
           </p>
           <p>Fresh custom builds · Never sold twice</p>
         </div>

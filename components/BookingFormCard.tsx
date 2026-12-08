@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -36,6 +36,7 @@ import {
   getUpcomingDemoDates,
   isValidEmailAddress,
   toSlotKey,
+  type DemoDateOption,
   type EmailDeliveryStatus,
 } from '@/lib/booking-slots';
 import {
@@ -71,9 +72,30 @@ interface BookingFormCardProps {
 
 const PREVIEW_WIDTH = 1280;
 const PREVIEW_HEIGHT = 720;
+const EMPTY_DATES: DemoDateOption[] = [];
+let cachedClientDates: DemoDateOption[] | null = null;
+
+function subscribeDatesNoop() {
+  return () => {};
+}
+
+function getClientDatesSnapshot(): DemoDateOption[] {
+  if (!cachedClientDates) {
+    cachedClientDates = getUpcomingDemoDates(new Date(), 8);
+  }
+  return cachedClientDates;
+}
+
+function getServerDatesSnapshot(): DemoDateOption[] {
+  return EMPTY_DATES;
+}
 
 export function BookingFormCard({ selection, onResetSelection }: BookingFormCardProps) {
-  const upcomingDates = useMemo(() => getUpcomingDemoDates(new Date(), 8), []);
+  const upcomingDates = useSyncExternalStore(
+    subscribeDatesNoop,
+    getClientDatesSnapshot,
+    getServerDatesSnapshot,
+  );
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -88,7 +110,8 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
   const [showOpsFields, setShowOpsFields] = useState(false);
   const [newsletter, setNewsletter] = useState(true);
 
-  const [demoDate, setDemoDate] = useState<string>(() => upcomingDates[0]?.dateIso ?? '');
+  const [selectedDemoDate, setSelectedDemoDate] = useState<string>('');
+  const activeDemoDate = selectedDemoDate || upcomingDates[0]?.dateIso || '';
   const [demoTime, setDemoTime] = useState<string>(DEMO_TIME_SLOTS[1]);
   const [timezone, setTimezone] = useState<string>(DEMO_TIMEZONES[0]);
   const [bookedSlotKeys, setBookedSlotKeys] = useState<Set<string>>(() => new Set());
@@ -128,9 +151,9 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
         setBookedSlotKeys(keys);
 
         // If default selected time slot is already booked, pick the first available one
-        const firstDate = upcomingDates[0]?.dateIso ?? '';
-        const currentKey = toSlotKey(firstDate, DEMO_TIME_SLOTS[1]);
-        if (keys.has(currentKey)) {
+        const firstDate = getClientDatesSnapshot()[0]?.dateIso ?? '';
+        const currentKey = firstDate ? toSlotKey(firstDate, DEMO_TIME_SLOTS[1]) : '';
+        if (currentKey && keys.has(currentKey)) {
           const openSlot = DEMO_TIME_SLOTS.find((slot) => !keys.has(toSlotKey(firstDate, slot)));
           if (openSlot) {
             setDemoTime(openSlot);
@@ -148,7 +171,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
     return () => {
       active = false;
     };
-  }, [upcomingDates]);
+  }, []);
 
   useEffect(() => {
     if (!selectedSite || selectedSite.iframeBlocked || submittedData) return;
@@ -167,7 +190,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
   }, [selectedSite, submittedData]);
 
   function handleDateSelect(nextDateIso: string) {
-    setDemoDate(nextDateIso);
+    setSelectedDemoDate(nextDateIso);
     const currentKey = toSlotKey(nextDateIso, demoTime);
     if (bookedSlotKeys.has(currentKey)) {
       const firstFree = DEMO_TIME_SLOTS.find((slot) => !bookedSlotKeys.has(toSlotKey(nextDateIso, slot)));
@@ -183,11 +206,11 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       setErrorMsg('Please pick a design first.');
       return;
     }
-    if (!demoDate || !demoTime) {
+    if (!activeDemoDate || !demoTime) {
       setErrorMsg('Please choose an available demo date and time slot.');
       return;
     }
-    const chosenSlotKey = toSlotKey(demoDate, demoTime);
+    const chosenSlotKey = toSlotKey(activeDemoDate, demoTime);
     if (bookedSlotKeys.has(chosenSlotKey)) {
       setErrorMsg('That demo slot was just booked. Please choose another available time.');
       return;
@@ -228,7 +251,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       tier: tierObj,
       site: selection.kind === 'design' ? selection.site : null,
       selectedLabel: `${selection.label} (${selection.price})`,
-      demoDate,
+      demoDate: activeDemoDate,
       demoTime,
       timezone,
       slotKey: chosenSlotKey,
@@ -260,7 +283,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       try {
         const batch = writeBatch(db);
         batch.set(doc(db, 'bookedSlots', chosenSlotKey), {
-          date: demoDate,
+          date: activeDemoDate,
           timeSlot: demoTime,
           status: 'booked',
           bookingId,
@@ -280,7 +303,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
           tier: payload.tier,
           site: payload.site,
           selectedLabel: payload.selectedLabel ?? `${selection.label} (${selection.price})`,
-          demoDate,
+          demoDate: activeDemoDate,
           demoTime,
           timezone,
           slotKey: chosenSlotKey,
@@ -608,29 +631,44 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
           </div>
 
           <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5" role="group" aria-label="Demo date">
-            {upcomingDates.map((d) => {
-              const active = demoDate === d.dateIso;
-              return (
-                <button
-                  key={d.dateIso}
-                  type="button"
-                  onClick={() => handleDateSelect(d.dateIso)}
-                  aria-pressed={active}
-                  className={`py-2 px-1.5 rounded-[9px] border-2 text-center transition-all ${
-                    active
-                      ? 'border-[var(--vq-brand)] bg-[var(--vq-soft)] text-[var(--vq-brand)]'
-                      : 'border-[var(--vq-line)] bg-[var(--vq-card)] text-[var(--vq-ink)] hover:border-[var(--vq-brand)]/60'
-                  }`}
-                >
-                  <span className="block text-[10px] font-bold uppercase tracking-wide opacity-75">
-                    {d.dayShort}
-                  </span>
-                  <span className="block text-xs font-extrabold whitespace-nowrap">
-                    {d.dateShort}
-                  </span>
-                </button>
-              );
-            })}
+            {upcomingDates.length === 0
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    aria-hidden="true"
+                    className="py-2 px-1.5 rounded-[9px] border-2 border-[var(--vq-line)] bg-[var(--vq-card)] text-center opacity-50"
+                  >
+                    <span className="block text-[10px] font-bold uppercase tracking-wide opacity-0">
+                      ---
+                    </span>
+                    <span className="block text-xs font-extrabold whitespace-nowrap opacity-0">
+                      ---
+                    </span>
+                  </div>
+                ))
+              : upcomingDates.map((d) => {
+                  const active = activeDemoDate === d.dateIso;
+                  return (
+                    <button
+                      key={d.dateIso}
+                      type="button"
+                      onClick={() => handleDateSelect(d.dateIso)}
+                      aria-pressed={active}
+                      className={`py-2 px-1.5 rounded-[9px] border-2 text-center transition-all ${
+                        active
+                          ? 'border-[var(--vq-brand)] bg-[var(--vq-soft)] text-[var(--vq-brand)]'
+                          : 'border-[var(--vq-line)] bg-[var(--vq-card)] text-[var(--vq-ink)] hover:border-[var(--vq-brand)]/60'
+                      }`}
+                    >
+                      <span className="block text-[10px] font-bold uppercase tracking-wide opacity-75">
+                        {d.dayShort}
+                      </span>
+                      <span className="block text-xs font-extrabold whitespace-nowrap">
+                        {d.dateShort}
+                      </span>
+                    </button>
+                  );
+                })}
           </div>
 
           <div className="space-y-1.5">
@@ -644,8 +682,8 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
 
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label="Demo time slot">
               {DEMO_TIME_SLOTS.map((slot) => {
-                const slotKey = toSlotKey(demoDate, slot);
-                const isTaken = bookedSlotKeys.has(slotKey);
+                const slotKey = activeDemoDate ? toSlotKey(activeDemoDate, slot) : '';
+                const isTaken = slotKey ? bookedSlotKeys.has(slotKey) : false;
                 const active = demoTime === slot && !isTaken;
                 return (
                   <button
