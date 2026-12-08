@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Lock, X } from 'lucide-react';
 import { VORQIVA_CONFIG, type SampleSite, type TierId } from '@/lib/vorqiva-config';
-import { buildTierDesignSlots, formatCurrency } from '@/lib/vorqiva-logic';
+import { buildTierDesignSlots, calculateSavings, formatCurrency } from '@/lib/vorqiva-logic';
 import { trackVorqivaEvent } from '@/lib/vorqiva-analytics';
 import { BookingFormCard, type PickedSelection } from './BookingFormCard';
 
@@ -128,6 +128,8 @@ function resolveInitialPickerSelection(
     designNumber: matched.slotIndex + 1,
     label: `${t.label} · ${matched.title}`,
     price: formatCurrency(t.salePrice),
+    regularPrice: formatCurrency(t.regularPrice),
+    savings: calculateSavings(t.regularPrice, t.salePrice),
     site: matched.site,
   };
 }
@@ -170,6 +172,8 @@ export function DesignTierPicker({
       designNumber: slotIndex + 1,
       label: `${t.label} · Design ${slotIndex + 1}`,
       price: formatCurrency(t.salePrice),
+      regularPrice: formatCurrency(t.regularPrice),
+      savings: calculateSavings(t.regularPrice, t.salePrice),
       site,
     });
     trackVorqivaEvent('site_pick', {
@@ -224,12 +228,15 @@ export function DesignTierPicker({
                     <p className="text-sm text-[var(--vq-mute)] mt-0.5">{tier.summary}</p>
                   </div>
 
-                  <div className="flex items-baseline gap-2 shrink-0">
-                    <span className="font-[var(--font-display)] text-2xl sm:text-[28px] font-extrabold leading-none text-[var(--vq-ink)] tabular-nums">
+                  <div className="flex flex-wrap items-baseline gap-2 shrink-0">
+                    <span className="font-[var(--font-display)] text-2xl sm:text-[28px] font-extrabold leading-none text-[var(--vq-brand)] tabular-nums">
                       {formatCurrency(tier.salePrice)}
                     </span>
-                    <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--vq-ok)]">
-                      Sale
+                    <span className="text-sm sm:text-base font-semibold text-[var(--vq-lock)] line-through tabular-nums">
+                      {formatCurrency(tier.regularPrice)}
+                    </span>
+                    <span className="text-xs font-bold text-[var(--vq-ok)] tabular-nums">
+                      Christmas Discount · Save ${calculateSavings(tier.regularPrice, tier.salePrice)}
                     </span>
                   </div>
                 </div>
@@ -489,6 +496,11 @@ export function DesignTierPicker({
           <div className="mx-auto max-w-[1040px] flex items-center justify-between gap-3">
             <span className="text-xs sm:text-sm font-semibold text-[var(--vq-ink)] truncate">
               {selection.label} ({selection.price})
+              {selection.kind === 'design' && selection.regularPrice ? (
+                <span className="ml-1.5 text-xs font-normal text-[var(--vq-lock)] line-through tabular-nums">
+                  {selection.regularPrice}
+                </span>
+              ) : null}
             </span>
             <button
               type="button"

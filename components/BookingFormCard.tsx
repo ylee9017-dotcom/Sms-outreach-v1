@@ -54,6 +54,8 @@ export type PickedSelection =
       designNumber: number;
       label: string;
       price: string;
+      regularPrice?: string;
+      savings?: number;
       site: SampleSite | null;
     }
   | {
@@ -497,6 +499,19 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
             <strong className="text-[var(--vq-ink)]">
               {selection.label} ({selection.price})
             </strong>
+            {selection.kind === 'design' && selection.regularPrice ? (
+              <>
+                {' '}
+                <span className="text-xs text-[var(--vq-lock)] line-through tabular-nums">
+                  {selection.regularPrice}
+                </span>
+                {selection.savings ? (
+                  <span className="ml-1.5 text-xs font-bold text-[var(--vq-ok)] tabular-nums">
+                    Christmas Discount · Save ${selection.savings}
+                  </span>
+                ) : null}
+              </>
+            ) : null}
           </>
         ) : (
           'Pick a design above to continue.'

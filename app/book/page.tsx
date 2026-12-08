@@ -6,7 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { FooterSection } from '@/components/FooterSection';
 import { BookingFormCard, type PickedSelection } from '@/components/BookingFormCard';
 import { VORQIVA_CONFIG, type TierId } from '@/lib/vorqiva-config';
-import { buildTierDesignSlots, formatCurrency } from '@/lib/vorqiva-logic';
+import { buildTierDesignSlots, calculateSavings, formatCurrency } from '@/lib/vorqiva-logic';
 
 function resolveInitialTier(rawTier: string | null): TierId {
   return rawTier && ['budget', 'value', 'top'].includes(rawTier)
@@ -40,6 +40,8 @@ function resolveInitialSelection(
     designNumber: matched.slotIndex + 1,
     label: `${t.label} · ${matched.title}`,
     price: formatCurrency(t.salePrice),
+    regularPrice: formatCurrency(t.regularPrice),
+    savings: calculateSavings(t.regularPrice, t.salePrice),
     site: matched.site,
   };
 }
@@ -68,6 +70,8 @@ function BookPageContent() {
         designNumber: firstOpen.slotIndex + 1,
         label: `${t.label} · ${firstOpen.title}`,
         price: formatCurrency(t.salePrice),
+        regularPrice: formatCurrency(t.regularPrice),
+        savings: calculateSavings(t.regularPrice, t.salePrice),
         site: firstOpen.site,
       });
     }
@@ -82,38 +86,49 @@ function BookPageContent() {
     <div className="mx-auto max-w-[860px] px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
         <p className="font-[var(--font-display)] text-xs font-bold tracking-[0.08em] uppercase text-[var(--vq-brand)] mb-1.5">
-          Book Your Site
+          Book Your Site · Christmas Discount
         </p>
         <h1 className="font-[var(--font-display)] text-[clamp(1.75rem,4.5vw,2.35rem)] font-extrabold leading-[1.15] tracking-[-0.025em] text-[var(--vq-ink)] [text-wrap:balance]">
           Enter your info &amp; get your link in 1 hour
         </h1>
         <p className="mt-2 text-sm sm:text-base text-[var(--vq-mute)]">
-          Pick a package and open design below, then fill in your details.
+          Pick a package and open design below to lock in your Christmas discount.
         </p>
       </div>
 
       {/* Quick Package & Design Selector */}
       <div className="rounded-[16px] border border-[var(--vq-line)] bg-[var(--vq-card)] p-4 sm:p-5 space-y-3">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {VORQIVA_CONFIG.tierOrder.map((tid) => {
             const t = VORQIVA_CONFIG.tiers[tid];
+            const savings = calculateSavings(t.regularPrice, t.salePrice);
             const isSel = selection?.kind !== 'custom' && activeTier === tid;
             return (
               <button
                 key={tid}
                 type="button"
                 onClick={() => handleTierPick(tid)}
-                className={`p-2.5 sm:p-3 rounded-[10px] border-2 text-left transition-all ${
+                className={`p-3 rounded-[10px] border-2 text-left transition-all ${
                   isSel
                     ? 'border-[var(--vq-brand)] bg-[var(--vq-soft)]'
                     : 'border-[var(--vq-line)] bg-[var(--vq-bg)] hover:border-[var(--vq-brand)]/60'
                 }`}
               >
-                <div className="text-xs sm:text-sm font-bold text-[var(--vq-ink)] truncate">
-                  {t.label}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-bold text-[var(--vq-ink)] truncate">
+                    {t.label}
+                  </span>
+                  <span className="text-[11px] font-bold text-[var(--vq-ok)] shrink-0 tabular-nums">
+                    Save ${savings}
+                  </span>
                 </div>
-                <div className="text-sm font-extrabold text-[var(--vq-brand)] tabular-nums">
-                  {formatCurrency(t.salePrice)}
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-base font-extrabold text-[var(--vq-brand)] tabular-nums">
+                    {formatCurrency(t.salePrice)}
+                  </span>
+                  <span className="text-xs text-[var(--vq-lock)] line-through tabular-nums">
+                    {formatCurrency(t.regularPrice)}
+                  </span>
                 </div>
               </button>
             );
@@ -136,6 +151,8 @@ function BookPageContent() {
                     designNumber: slot.slotIndex + 1,
                     label: `${t.label} · ${slot.title}`,
                     price: formatCurrency(t.salePrice),
+                    regularPrice: formatCurrency(t.regularPrice),
+                    savings: calculateSavings(t.regularPrice, t.salePrice),
                     site: slot.site,
                   });
                 }}

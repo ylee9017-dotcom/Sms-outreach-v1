@@ -43,12 +43,21 @@ export interface MailDispatchResult {
 }
 
 export function resolveNotifyRecipients(): string[] {
-  const raw = process.env.BOOKING_NOTIFY_EMAIL?.trim() || VORQIVA_CONFIG.email;
-  const parsed = raw
-    .split(',')
-    .map((entry) => sanitizeEmailHeader(entry))
-    .filter((entry) => isValidEmailAddress(entry));
-  return parsed.length > 0 ? parsed : [VORQIVA_CONFIG.email];
+  const raw = process.env.BOOKING_NOTIFY_EMAIL?.trim();
+  if (raw) {
+    const parsed = raw
+      .split(',')
+      .map((entry) => sanitizeEmailHeader(entry))
+      .filter((entry) => isValidEmailAddress(entry));
+    if (parsed.length > 0) return Array.from(new Set(parsed));
+  }
+
+  const defaults = [VORQIVA_CONFIG.email, 'ylee9017@gmail.com'];
+  const smtpUser = process.env.SMTP_USER?.trim();
+  if (smtpUser && isValidEmailAddress(smtpUser)) {
+    defaults.push(sanitizeEmailHeader(smtpUser));
+  }
+  return Array.from(new Set(defaults.filter((entry) => isValidEmailAddress(entry))));
 }
 
 export function getMailTransportStatus(): MailTransportStatus {
@@ -185,11 +194,15 @@ export async function sendBookingNotificationEmail(
   }
 
   // 2. Nodemailer SMTP (supports Gmail App Passwords & custom SMTP)
+  const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
   const smtpUser = process.env.SMTP_USER?.trim();
-  const smtpPass = process.env.SMTP_PASS?.trim();
+  const rawSmtpPass = process.env.SMTP_PASS?.trim();
+  const smtpPass =
+    rawSmtpPass && smtpHost.toLowerCase().includes('gmail.com')
+      ? rawSmtpPass.replace(/\s+/g, '')
+      : rawSmtpPass;
   if (!dispatched && smtpUser && smtpPass) {
     try {
-      const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
       const smtpPort = Number(process.env.SMTP_PORT || '465');
       const transporter = nodemailer.createTransport({
         host: smtpHost,

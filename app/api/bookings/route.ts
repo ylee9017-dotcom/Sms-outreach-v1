@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     };
 
     const dispatch = await sendBookingNotificationEmail(bookingPayload);
-    const notifyRecipient = resolveNotifyRecipients()[0];
+    const notifyRecipient = resolveNotifyRecipients().join(',');
     const subject = sanitizeEmailHeader(
       `New Demo Booking (${bookingCode}): ${businessName || name}`,
     );

@@ -48,7 +48,7 @@ export interface AgencyConfig {
 export const VORQIVA_CONFIG: AgencyConfig = {
   brand: 'VORQIVA',
   tagline: 'Think Digital. Grow Bigger.',
-  website: 'https://vorqiva.vercel.app',
+  website: 'https://vorqiva.gardentiger1.chatgpt.site/',
   phoneDisplay: '+1 (909) 515-7207',
   phoneHref: 'tel:+19095157207',
   email: 'graysonjames.roi@gmail.com',

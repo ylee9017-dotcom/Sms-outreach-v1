@@ -13,7 +13,7 @@ import {
   resolveSiteSelection,
 } from './vorqiva-logic';
 
-test('calculateSavings computes exact Christmas savings from config', () => {
+test('calculateSavings computes exact booking savings from config', () => {
   assert.equal(
     calculateSavings(VORQIVA_CONFIG.tiers.budget.regularPrice, VORQIVA_CONFIG.tiers.budget.salePrice),
     151,
@@ -26,6 +26,7 @@ test('calculateSavings computes exact Christmas savings from config', () => {
     calculateSavings(VORQIVA_CONFIG.tiers.top.regularPrice, VORQIVA_CONFIG.tiers.top.salePrice),
     301,
   );
+  assert.equal(formatCurrency(1500), '$1,500');
   assert.equal(formatCurrency(1199), '$1,199');
 });
 
@@ -127,7 +128,7 @@ test('all sample sites use design/color labels with 3 valid hex swatches and no 
 test('VORQIVA_CONFIG defines valid primary links (email, website, phone) and secondary links (insta, tiktok, fb)', () => {
   // Primary links
   assert.equal(VORQIVA_CONFIG.email, 'graysonjames.roi@gmail.com');
-  assert.equal(VORQIVA_CONFIG.website, 'https://vorqiva.vercel.app');
+  assert.equal(VORQIVA_CONFIG.website, 'https://vorqiva.gardentiger1.chatgpt.site/');
   assert.equal(VORQIVA_CONFIG.phoneDisplay, '+1 (909) 515-7207');
   assert.equal(VORQIVA_CONFIG.phoneHref, 'tel:+19095157207');
 
@@ -189,6 +190,8 @@ test('getUpcomingDemoDates skips Sundays and generates requested count', () => {
   assert.equal(dates[0]?.dateIso, '2026-12-14'); // skips Sunday 2026-12-13
 });
 
+import { resolveNotifyRecipients } from './booking-mailer';
+
 test('email and webhook security helpers escape HTML, strip CRLF, and block local SSRF hosts', () => {
   assert.equal(escapeHtml('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
   assert.equal(sanitizeEmailHeader('Demo\r\nBcc: attacker@evil.com'), 'Demo Bcc: attacker@evil.com');
@@ -197,4 +200,16 @@ test('email and webhook security helpers escape HTML, strip CRLF, and block loca
   assert.equal(validateWebhookUrl('http://127.0.0.1:8080/hook'), null);
   assert.equal(validateWebhookUrl('http://169.254.169.254/latest'), null);
   assert.equal(validateWebhookUrl('https://hooks.zapier.com/hooks/catch/123/abc'), 'https://hooks.zapier.com/hooks/catch/123/abc');
+});
+
+test('resolveNotifyRecipients defaults to both agency emails when BOOKING_NOTIFY_EMAIL is unset', () => {
+  const prev = process.env.BOOKING_NOTIFY_EMAIL;
+  delete process.env.BOOKING_NOTIFY_EMAIL;
+  try {
+    const recipients = resolveNotifyRecipients();
+    assert.equal(recipients.includes('graysonjames.roi@gmail.com'), true);
+    assert.equal(recipients.includes('ylee9017@gmail.com'), true);
+  } finally {
+    if (prev !== undefined) process.env.BOOKING_NOTIFY_EMAIL = prev;
+  }
 });

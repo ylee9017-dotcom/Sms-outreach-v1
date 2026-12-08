@@ -10,7 +10,7 @@ import { calculateSavings, formatCurrency } from '@/lib/vorqiva-logic';
 export const metadata: Metadata = {
   title: 'Website Packages & Pricing | VORQIVA',
   description:
-    'Pick a package that fits your business: Budget Friendly ($349), Value for Money ($699), or Top Tier ($1,199). Every design is sold only once.',
+    'Pick a package that fits your business with our Christmas discount: Budget Friendly ($349, full $500), Value for Money ($699, full $900), or Top Tier ($1,199, full $1,500). Every design is sold only once.',
 };
 
 export default function PackagesPage() {
@@ -22,14 +22,15 @@ export default function PackagesPage() {
         <div className="mx-auto max-w-[960px] px-4 sm:px-6 space-y-8">
           <div>
             <p className="font-[var(--font-display)] text-xs font-bold tracking-[0.08em] uppercase text-[var(--vq-brand)] mb-1.5">
-              Packages
+              Packages · Christmas Discount
             </p>
             <h1 className="font-[var(--font-display)] text-[clamp(1.75rem,4.5vw,2.35rem)] font-extrabold leading-[1.15] tracking-[-0.025em] text-[var(--vq-ink)] [text-wrap:balance]">
               Simple pricing for local business websites
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[var(--vq-mute)] max-w-2xl">
               Every design is sold only once and tailored with your business name, phone number,
-              and service details within 1 hour.
+              and service details within 1 hour. Compare full rates and our limited-time Christmas
+              discount below.
             </p>
           </div>
 
@@ -51,22 +52,22 @@ export default function PackagesPage() {
                       <h2 className="font-[var(--font-display)] text-lg font-extrabold text-[var(--vq-ink)]">
                         {tier.label}
                       </h2>
-                      <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--vq-ok)] shrink-0">
+                      <span className="text-xs font-bold text-[var(--vq-ok)] tabular-nums">
                         Save ${savings}
                       </span>
                     </div>
 
                     <p className="text-sm text-[var(--vq-mute)] mb-4">{tier.summary}</p>
 
-                    <div className="flex items-baseline gap-2 pb-4 border-b border-[var(--vq-line)]">
-                      <span className="font-[var(--font-display)] text-3xl font-extrabold text-[var(--vq-ink)] tabular-nums">
+                    <div className="flex flex-wrap items-baseline gap-2.5 pb-4 border-b border-[var(--vq-line)]">
+                      <span className="font-[var(--font-display)] text-3xl font-extrabold text-[var(--vq-brand)] tabular-nums">
                         {formatCurrency(tier.salePrice)}
                       </span>
-                      <span className="text-sm text-[var(--vq-lock)] line-through tabular-nums">
+                      <span className="text-base font-semibold text-[var(--vq-lock)] line-through tabular-nums">
                         {formatCurrency(tier.regularPrice)}
                       </span>
-                      <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--vq-ok)]">
-                        Sale
+                      <span className="text-xs font-bold text-[var(--vq-ok)]">
+                        Christmas Discount
                       </span>
                     </div>
 

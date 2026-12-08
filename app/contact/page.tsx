@@ -9,7 +9,7 @@ import { VORQIVA_CONFIG } from '@/lib/vorqiva-config';
 export const metadata: Metadata = {
   title: 'Contact Us | VORQIVA',
   description:
-    'Direct contact channels for VORQIVA: +1 (909) 515-7207, graysonjames.roi@gmail.com, vorqiva.vercel.app, Instagram, TikTok, and Facebook.',
+    'Direct contact channels for VORQIVA: +1 (909) 515-7207, graysonjames.roi@gmail.com, vorqiva.gardentiger1.chatgpt.site, Instagram, TikTok, and Facebook.',
 };
 
 export default function ContactPage() {
@@ -64,8 +64,8 @@ export default function ContactPage() {
                 </div>
                 <div className="min-w-0">
                   <span className="block text-xs text-[var(--vq-mute)]">Website</span>
-                  <strong className="text-sm sm:text-base font-bold text-[var(--vq-ink)]">
-                    vorqiva.vercel.app
+                  <strong className="text-sm sm:text-base font-bold text-[var(--vq-ink)] break-all">
+                    vorqiva.gardentiger1.chatgpt.site
                   </strong>
                 </div>
               </a>

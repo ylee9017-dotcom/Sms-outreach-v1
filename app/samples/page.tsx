@@ -28,7 +28,7 @@ export default async function SamplesPage({
       <main className="flex-1 pt-8">
         <div className="mx-auto max-w-[1040px] px-4 sm:px-6 mb-2">
           <p className="font-[var(--font-display)] text-xs font-bold tracking-[0.08em] uppercase text-[var(--vq-brand)] mb-1.5">
-            Live Designs
+            Live Designs · Christmas Discount
           </p>
           <h1 className="font-[var(--font-display)] text-[clamp(1.75rem,4.5vw,2.35rem)] font-extrabold leading-[1.15] tracking-[-0.025em] text-[var(--vq-ink)] [text-wrap:balance]">
             Preview &amp; pick your website design

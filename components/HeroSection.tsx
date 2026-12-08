@@ -6,7 +6,7 @@ export function HeroSection() {
     <section className="pt-8 pb-4 sm:pt-10 sm:pb-6">
       <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
         <p className="font-[var(--font-display)] text-xs font-bold tracking-[0.08em] uppercase text-[var(--vq-brand)] mb-1.5">
-          {VORQIVA_CONFIG.brand}
+          {VORQIVA_CONFIG.brand} · Christmas Discount
         </p>
 
         <h1 className="font-[var(--font-display)] text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-[1.14] tracking-[-0.025em] text-[var(--vq-ink)] [text-wrap:balance] max-w-2xl">
