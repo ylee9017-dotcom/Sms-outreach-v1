@@ -128,6 +128,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
   } | null>(null);
 
   const quickPreviewRef = useRef<HTMLDivElement | null>(null);
+  const formStartedRef = useRef(false);
   const [quickPreviewScale, setQuickPreviewScale] = useState(0.25);
 
   const selectedSite = selection?.kind === 'design' ? selection.site : null;
@@ -604,7 +605,17 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        onFocusCapture={() => {
+          if (!formStartedRef.current) {
+            formStartedRef.current = true;
+            trackVorqivaEvent('form_start', { tierId: selection?.kind === 'design' ? selection.tier : 'custom' });
+          }
+        }}
+        noValidate
+        className="space-y-4"
+      >
         {/* Demo Date & Time Slot Scheduler */}
         <div className="rounded-[12px] border border-[var(--vq-line)] bg-[var(--vq-bg)] p-3.5 sm:p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
