@@ -115,7 +115,14 @@ function resolveInitialPickerSelection(
   if (!initialSiteId && !initialTier) return null;
   const tierToMatch: TierId = initialTier ?? 'budget';
   const tierIndex = Math.max(0, VORQIVA_CONFIG.tierOrder.indexOf(tierToMatch));
-  const slots = buildTierDesignSlots(VORQIVA_CONFIG.sites, tierToMatch, tierIndex);
+  const tierSiteCount = VORQIVA_CONFIG.sites.filter((site) => site.tier === tierToMatch).length;
+  const slots = buildTierDesignSlots(
+    VORQIVA_CONFIG.sites,
+    tierToMatch,
+    tierIndex,
+    Math.max(5, tierSiteCount + 2),
+    tierSiteCount,
+  );
   const matched = initialSiteId
     ? slots.find((s) => s.site?.id === initialSiteId && !s.locked)
     : slots.find((s) => !s.locked);
@@ -233,7 +240,14 @@ export function DesignTierPicker({
           {visibleTiers.map((tierId) => {
             const tier = VORQIVA_CONFIG.tiers[tierId];
             const tierIndex = VORQIVA_CONFIG.tierOrder.indexOf(tierId);
-            const slots = buildTierDesignSlots(VORQIVA_CONFIG.sites, tierId, tierIndex, 5, 3);
+            const tierSiteCount = VORQIVA_CONFIG.sites.filter((site) => site.tier === tierId).length;
+            const slots = buildTierDesignSlots(
+              VORQIVA_CONFIG.sites,
+              tierId,
+              tierIndex,
+              Math.max(5, tierSiteCount + 2),
+              tierSiteCount,
+            );
             const openCount = slots.filter((s) => !s.locked).length;
 
             return (
