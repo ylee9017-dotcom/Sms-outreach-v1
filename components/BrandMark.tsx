@@ -1,9 +1,15 @@
-import React, { useId } from 'react';
+import React from 'react';
 
-export function BrandMark({ className = 'h-7 w-9' }: { className?: string }) {
-  const uid = useId().replace(/:/g, '');
-  const leftId = `vq-left-${uid}`;
-  const rightId = `vq-right-${uid}`;
+export function BrandMark({
+  className = 'h-7 w-9',
+  idPrefix = 'brand',
+}: {
+  className?: string;
+  idPrefix?: string;
+}) {
+  const safePrefix = idPrefix.replace(/[^a-zA-Z0-9_-]/g, '') || 'brand';
+  const leftId = `vq-left-${safePrefix}`;
+  const rightId = `vq-right-${safePrefix}`;
 
   return (
     <svg

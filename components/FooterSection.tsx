@@ -79,7 +79,7 @@ export function FooterSection() {
               href="/"
               className="inline-flex items-center gap-2.5 font-[var(--font-display)] text-base font-extrabold tracking-[0.14em] uppercase text-[var(--vq-ink)] whitespace-nowrap"
             >
-              <BrandMark className="h-5 w-7 shrink-0" />
+              <BrandMark className="h-5 w-7 shrink-0" idPrefix="footer" />
               <span>{VORQIVA_CONFIG.brand}</span>
             </Link>
 

@@ -32,7 +32,7 @@ export function Navbar() {
           href="/"
           className="inline-flex items-center gap-2 font-[var(--font-display)] text-base sm:text-lg font-extrabold tracking-[0.14em] uppercase text-[var(--vq-ink)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vq-brand)]"
         >
-          <BrandMark className="h-5 w-7 shrink-0" />
+          <BrandMark className="h-5 w-7 shrink-0" idPrefix="nav" />
           <span>{VORQIVA_CONFIG.brand}</span>
         </Link>
 

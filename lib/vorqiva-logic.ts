@@ -72,20 +72,55 @@ export interface TierDesignSlot {
   site: SampleSite | null;
 }
 
+function createSeededRng(seed: number): () => number {
+  let state = (Math.floor(seed) >>> 0) || 1;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithRng<T>(items: T[], rng: () => number): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function buildTierDesignSlots(
   sites: SampleSite[],
   tier: TierId,
   tierIndex: number,
   totalSlots = 5,
   openSlotLimit = 3,
+  seed = 1337,
 ): TierDesignSlot[] {
   const tierSites = getSitesForTier(sites, tier);
-  const slots: TierDesignSlot[] = [];
+  const rng = createSeededRng(seed + (tierIndex + 1) * 104729);
 
+  const clampedOpen = Math.max(0, Math.min(totalSlots, Math.max(openSlotLimit, tierSites.length)));
+  const openSitePool = shuffleWithRng(
+    Array.from({ length: clampedOpen }, (_, k) => tierSites[k] ?? null),
+    rng,
+  );
+  const slotAssignments = shuffleWithRng(
+    [
+      ...openSitePool.map((site) => ({ booked: false, site })),
+      ...Array.from({ length: totalSlots - clampedOpen }, () => ({ booked: true, site: null })),
+    ],
+    rng,
+  );
+
+  const slots: TierDesignSlot[] = [];
   for (let i = 0; i < totalSlots; i++) {
     const hue = (tierIndex * 70 + i * 37 + 215) % 360;
-    const isBookedSlot = i >= openSlotLimit;
-    const matchedSite = !isBookedSlot ? tierSites[i] ?? null : null;
+    const assigned = slotAssignments[i];
+    const isBookedSlot = assigned.booked;
+    const matchedSite = assigned.site;
 
     let status: DesignSlotStatus = 'booked';
     if (!isBookedSlot) {

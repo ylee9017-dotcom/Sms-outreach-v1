@@ -1,9 +1,12 @@
 import React from 'react';
+import { randomInt } from 'node:crypto';
 import type { Metadata } from 'next';
 import { Navbar } from '@/components/Navbar';
 import { DesignTierPicker } from '@/components/DesignTierPicker';
 import { FooterSection } from '@/components/FooterSection';
 import type { TierId } from '@/lib/vorqiva-config';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Design Samples & Previews | VORQIVA',
@@ -20,6 +23,7 @@ export default async function SamplesPage({
   const rawTier = params?.tier;
   const initialTier: TierId | undefined =
     rawTier && ['budget', 'value', 'top'].includes(rawTier) ? (rawTier as TierId) : undefined;
+  const seed = randomInt(1, 1_000_000);
 
   return (
     <div className="min-h-screen bg-[var(--vq-bg)] text-[var(--vq-ink)] flex flex-col">
@@ -34,12 +38,12 @@ export default async function SamplesPage({
             Preview &amp; pick your website design
           </h1>
           <p className="mt-2 text-sm sm:text-base text-[var(--vq-mute)] max-w-2xl">
-            3 designs are open per tier and 2 are already booked. Tap Preview to inspect any open
-            design live, or Select to reserve it.
+            Open designs are ready to preview live, while booked slots are already claimed. Tap
+            Preview to inspect any open design live, or Select to reserve it.
           </p>
         </div>
 
-        <DesignTierPicker initialTier={initialTier} showInlineForm={true} />
+        <DesignTierPicker initialTier={initialTier} showInlineForm={true} seed={seed} />
       </main>
 
       <FooterSection />

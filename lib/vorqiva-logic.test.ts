@@ -40,20 +40,23 @@ test('formatPhoneNumber progressively formats digits as US number', () => {
   assert.equal(isValidUSPhone('909515'), false);
 });
 
-test('config assigns 2 top, 3 value, 3 budget sites with budget 1st, top last, brooklyn top #1, and beacon budget #7', () => {
+test('config assigns 3 top, 2 value, 4 budget sites with budget 1st, top last, brooklyn top #1, united-state-towing top #3, and beacon budget #7', () => {
   assert.deepEqual(VORQIVA_CONFIG.tierOrder, ['budget', 'value', 'top']);
   const topSites = getSitesForTier(VORQIVA_CONFIG.sites, 'top');
+  const valueSites = getSitesForTier(VORQIVA_CONFIG.sites, 'value');
   const budgetSites = getSitesForTier(VORQIVA_CONFIG.sites, 'budget');
-  assert.equal(topSites.length, 2);
-  assert.equal(getSitesForTier(VORQIVA_CONFIG.sites, 'value').length, 3);
-  assert.equal(budgetSites.length, 3);
+  assert.equal(topSites.length, 3);
+  assert.equal(valueSites.length, 2);
+  assert.equal(budgetSites.length, 4);
   assert.equal(topSites[0]?.id, 'brooklyn-roadside');
+  assert.equal(topSites[2]?.id, 'united-state-towing');
   assert.equal(budgetSites[1]?.id, 'beacon-roadside');
+  assert.equal(budgetSites[3]?.id, 'roadside-rescue');
   assert.equal(VORQIVA_CONFIG.sites.every((s) => s.locked === false), true);
 });
 
 test('resolveSiteSelection skips locked sites and advances to next open site', () => {
-  const sites = getSitesForTier(VORQIVA_CONFIG.sites, 'value').map((s, idx) =>
+  const sites = getSitesForTier(VORQIVA_CONFIG.sites, 'budget').map((s, idx) =>
     idx === 1 ? { ...s, locked: true } : s,
   );
   const direct = resolveSiteSelection(sites, 0);
@@ -138,19 +141,43 @@ test('VORQIVA_CONFIG defines valid primary links (email, website, phone) and sec
   assert.equal(VORQIVA_CONFIG.socials.facebookUrl, 'https://www.facebook.com/share/1Vfy5Ca86w/');
 });
 
-test('buildTierDesignSlots produces 5 designs per tier with 3 open slots and 2 booked/locked slots', () => {
-  const budgetSlots = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'budget', 0);
+test('buildTierDesignSlots randomizes booked and open slots while preserving open and booked counts', () => {
+  const budgetSlots = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'budget', 0, 5, 3, 1337);
   assert.equal(budgetSlots.length, 5);
-  assert.equal(budgetSlots.filter((s) => !s.locked).length, 3);
-  assert.equal(budgetSlots.filter((s) => s.status === 'booked' && s.locked).length, 2);
-  assert.equal(budgetSlots[0].status, 'open');
-  assert.ok(budgetSlots[0].site?.url);
+  assert.equal(budgetSlots.filter((s) => !s.locked).length, 4);
+  assert.equal(budgetSlots.filter((s) => s.status === 'booked' && s.locked).length, 1);
+  assert.equal(budgetSlots.filter((s) => s.status === 'open').length, 4);
+  assert.equal(
+    budgetSlots.some((s) => s.site?.url === 'https://roadside-rescue-landing-page-nine.vercel.app'),
+    true,
+  );
 
-  const topSlots = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'top', 2);
+  const topSlots = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'top', 2, 5, 3, 1337);
   assert.equal(topSlots.length, 5);
   assert.equal(topSlots.filter((s) => !s.locked).length, 3);
-  assert.equal(topSlots[2].status, 'soon');
-  assert.equal(topSlots[3].status, 'booked');
+  assert.equal(topSlots.filter((s) => s.status === 'open').length, 3);
+  assert.equal(topSlots.filter((s) => s.status === 'booked').length, 2);
+  assert.equal(
+    topSlots.some((s) => s.site?.url === 'https://united-state-towing-pro1.vercel.app'),
+    true,
+  );
+
+  const valueSlots = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'value', 1, 5, 3, 1337);
+  assert.equal(valueSlots.filter((s) => s.status === 'open').length, 2);
+  assert.equal(valueSlots.filter((s) => s.status === 'soon').length, 1);
+  assert.equal(valueSlots.filter((s) => s.status === 'booked').length, 2);
+
+  // Same seed is deterministic; different seeds produce varied layouts
+  const repeat = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'budget', 0, 5, 3, 1337);
+  assert.deepEqual(
+    repeat.map((s) => s.site?.id ?? s.status),
+    budgetSlots.map((s) => s.site?.id ?? s.status),
+  );
+  const alt = buildTierDesignSlots(VORQIVA_CONFIG.sites, 'budget', 0, 5, 3, 98765);
+  assert.notDeepEqual(
+    alt.map((s) => s.site?.id ?? s.status),
+    budgetSlots.map((s) => s.site?.id ?? s.status),
+  );
 });
 
 import {
