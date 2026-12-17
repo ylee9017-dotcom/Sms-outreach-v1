@@ -2,6 +2,7 @@ import React from 'react';
 import { randomInt } from 'node:crypto';
 import { Navbar } from '@/components/Navbar';
 import { HeroSection } from '@/components/HeroSection';
+import { SoldProjectsSection } from '@/components/SoldProjectsSection';
 import { DesignTierPicker } from '@/components/DesignTierPicker';
 import { FooterSection } from '@/components/FooterSection';
 
@@ -15,6 +16,7 @@ export default function HomePage() {
       <Navbar />
       <main className="flex-1">
         <HeroSection />
+        <SoldProjectsSection />
         <DesignTierPicker showInlineForm={true} seed={seed} />
       </main>
       <FooterSection />
