@@ -7,6 +7,7 @@ export type VorqivaEventName =
   | 'sample_view'
   | 'tier_tap'
   | 'site_pick'
+  | 'sold_project_click'
   | 'booking_cta_click'
   | 'form_start'
   | 'form_submit';
