@@ -18,6 +18,7 @@ export interface SampleSite {
   tier: TierId;
   locked: boolean;
   iframeBlocked?: boolean;
+  thumbnailUrl?: string;
   tagline: string;
   highlights: string[];
 }
@@ -109,6 +110,7 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       name: 'United State Towing Pro',
       colors: ['#0D1117', '#FFD60A', '#FF5B14'],
       url: 'https://united-state-towing-pro1.vercel.app/',
+      thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://united-state-towing-pro1.vercel.app/',
       tier: 'top',
       locked: false,
       tagline: 'Bold, high-impact towing website concept.',
@@ -166,6 +168,7 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       name: 'Northline Towing',
       colors: ['#14263D', '#4D91C6', '#F4F6F8'],
       url: 'https://northline-towing-demo1.vercel.app/',
+      thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://northline-towing-demo1.vercel.app/',
       tier: 'value',
       locked: false,
       tagline: 'Towing website concept.',
