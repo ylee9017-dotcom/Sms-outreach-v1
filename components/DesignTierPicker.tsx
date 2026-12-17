@@ -19,6 +19,7 @@ function ThumbnailLivePreview({
 }) {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0.14);
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
 
   useEffect(() => {
     if (site.iframeBlocked) return;
@@ -39,7 +40,15 @@ function ThumbnailLivePreview({
       ref={boxRef}
       className="relative aspect-[4/3] rounded-[9px] overflow-hidden border border-[var(--vq-line)] bg-white select-none"
     >
-      {site.iframeBlocked ? (
+      {site.thumbnailUrl && !thumbnailFailed ? (
+        <img
+          src={site.thumbnailUrl}
+          alt={`${site.name} website thumbnail`}
+          className="absolute inset-0 h-full w-full object-cover object-top"
+          loading="lazy"
+          onError={() => setThumbnailFailed(true)}
+        />
+      ) : site.iframeBlocked || (site.thumbnailUrl && thumbnailFailed) ? (
         <div
           className="absolute inset-0 p-2.5 flex flex-col justify-between text-left"
           style={{
