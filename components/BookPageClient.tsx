@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/Navbar';
 import { FooterSection } from '@/components/FooterSection';
 import { BookingFormCard, type PickedSelection } from '@/components/BookingFormCard';
+import { SoldProjectsSection } from '@/components/SoldProjectsSection';
 import { VORQIVA_CONFIG, type TierId } from '@/lib/vorqiva-config';
 import { buildTierDesignSlots, calculateSavings, formatCurrency } from '@/lib/vorqiva-logic';
 
@@ -102,8 +103,10 @@ function BookPageContent({ seed }: { seed: number }) {
         </p>
       </div>
 
+      <SoldProjectsSection compact />
+
       {/* Quick Package & Design Selector */}
-      <div className="rounded-[16px] border border-[var(--vq-line)] bg-[var(--vq-card)] p-4 sm:p-5 space-y-3">
+      <div id="tiers" className="rounded-[16px] border border-[var(--vq-line)] bg-[var(--vq-card)] p-4 sm:p-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {VORQIVA_CONFIG.tierOrder.map((tid) => {
             const t = VORQIVA_CONFIG.tiers[tid];
