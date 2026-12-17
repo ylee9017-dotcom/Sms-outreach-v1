@@ -100,7 +100,6 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       url: 'https://brooklyn-roadside-site.vercel.app/',
       tier: 'top',
       locked: false,
-      iframeBlocked: true,
       tagline: 'Premium towing and roadside website concept.',
       highlights: ['Live website preview', 'Towing industry design', 'Open full website'],
     },
