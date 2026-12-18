@@ -474,22 +474,35 @@ export function DesignTierPicker({
 
           <div className="flex-1 w-full bg-white relative">
             {previewSite.site.iframeBlocked ? (
-              <div className="absolute inset-0 bg-[var(--vq-bg)] flex flex-col items-center justify-center p-6 text-center">
-                <p className="font-[var(--font-display)] text-xl font-bold text-[var(--vq-ink)]">
-                  {previewSite.site.name}
-                </p>
-                <p className="mt-1.5 text-sm text-[var(--vq-mute)] max-w-md">
-                  {previewSite.site.tagline}
-                </p>
-                <a
-                  href={previewSite.site.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-5 inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[10px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-sm font-bold"
-                >
-                  <span>Open live website</span>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </a>
+              <div className="absolute inset-0 overflow-hidden bg-[#101D27]">
+                {previewSite.site.thumbnailUrl ? (
+                  <img
+                    src={previewSite.site.thumbnailUrl}
+                    alt={`${previewSite.site.name} full-page website screenshot`}
+                    className="absolute inset-0 h-full w-full object-contain object-top"
+                    loading="eager"
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : null}
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101D27] via-[#101D27]/95 to-transparent px-5 pb-5 pt-20 sm:px-7 sm:pb-7">
+                  <p className="font-[var(--font-display)] text-xl font-bold text-white">
+                    {previewSite.site.name}
+                  </p>
+                  <p className="mt-1.5 text-sm text-white/75 max-w-md">
+                    {previewSite.site.tagline}
+                  </p>
+                  <a
+                    href={previewSite.site.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[10px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-sm font-bold"
+                  >
+                    <span>Open interactive website</span>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </div>
               </div>
             ) : (
               <iframe
