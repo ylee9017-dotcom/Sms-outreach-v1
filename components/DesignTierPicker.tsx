@@ -10,6 +10,31 @@ import { BookingFormCard, type PickedSelection } from './BookingFormCard';
 const THUMB_DESKTOP_WIDTH = 1280;
 const THUMB_DESKTOP_HEIGHT = 960;
 
+function SiteFavicon({ site }: { site: SampleSite }) {
+  const [failed, setFailed] = useState(false);
+  const hostname = new URL(site.url).hostname;
+  return (
+    <span
+      className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-[5px] border border-[var(--vq-line)] bg-white"
+      aria-label={`${site.name} favicon`}
+    >
+      {!failed ? (
+        <img
+          src={`https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(site.url)}&sz=64`}
+          alt=""
+          className="h-4 w-4 object-contain"
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="text-[10px] font-extrabold" style={{ color: site.colors[0] }}>
+          {hostname.charAt(0).toUpperCase()}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function ThumbnailLivePreview({
   site,
   onOpenPreview,
@@ -319,7 +344,10 @@ export function DesignTierPicker({
 
                         {/* Title + Clean Unboxed Status */}
                         <div className="flex items-center justify-between gap-2 text-sm font-semibold px-0.5">
-                          <span className="text-[var(--vq-ink)] truncate">{slot.title}</span>
+                          <span className="flex min-w-0 items-center gap-1.5 text-[var(--vq-ink)] truncate">
+                            {slot.site ? <SiteFavicon site={slot.site} /> : null}
+                            <span className="truncate">{slot.title}</span>
+                          </span>
                           <span
                             className={`text-[11px] font-bold shrink-0 ${
                               slot.locked ? 'text-[var(--vq-lock)]' : 'text-[var(--vq-ok)]'
@@ -438,7 +466,10 @@ export function DesignTierPicker({
                 <p className="text-sm font-bold truncate">
                   {VORQIVA_CONFIG.tiers[previewSite.tier].label} · Design {previewSite.designNumber}
                 </p>
-                <p className="text-xs text-[var(--vq-mute)] truncate">{previewSite.site.name}</p>
+                <p className="flex items-center gap-1.5 text-xs text-[var(--vq-mute)] truncate">
+                  <SiteFavicon site={previewSite.site} />
+                  <span className="truncate">{previewSite.site.name}</span>
+                </p>
               </div>
             </div>
 
