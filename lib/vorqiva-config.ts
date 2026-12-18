@@ -225,6 +225,18 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       highlights: ['Live website preview', 'Towing and roadside layout', 'Open full website'],
     },
     {
+      id: 'apex-recovery-alpha',
+      rank: 12,
+      name: 'Apex Recovery',
+      colors: ['#111827', '#F97316', '#F8FAFC'],
+      url: 'https://apex-recovery-alpha.vercel.app/',
+      thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://apex-recovery-alpha.vercel.app/',
+      tier: 'budget',
+      locked: false,
+      tagline: 'Modern towing and vehicle recovery website concept.',
+      highlights: ['Live website preview', 'Recovery service layout', 'Open full website'],
+    },
+    {
       id: 'ironbridge-recovery',
       rank: 10,
       name: 'Ironbridge Recovery',
