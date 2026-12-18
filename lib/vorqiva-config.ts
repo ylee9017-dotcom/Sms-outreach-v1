@@ -102,6 +102,7 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://brooklyn-roadside-site.vercel.app/',
       tier: 'top',
       locked: false,
+      iframeBlocked: true,
       tagline: 'Premium towing and roadside website concept.',
       highlights: ['Live website preview', 'Towing industry design', 'Open full website'],
     },
