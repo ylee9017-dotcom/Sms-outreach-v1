@@ -213,6 +213,18 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       highlights: ['Live website preview', 'Roadside service layout', 'Open full website'],
     },
     {
+      id: 'miller-towing-roadside',
+      rank: 11,
+      name: 'Miller Towing & Roadside',
+      colors: ['#111827', '#E5A12A', '#F8FAFC'],
+      url: 'https://miller-towing-roadside.vercel.app/',
+      thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://miller-towing-roadside.vercel.app/',
+      tier: 'budget',
+      locked: false,
+      tagline: 'Clean, modern towing and roadside website concept.',
+      highlights: ['Live website preview', 'Towing and roadside layout', 'Open full website'],
+    },
+    {
       id: 'ironbridge-recovery',
       rank: 10,
       name: 'Ironbridge Recovery',
