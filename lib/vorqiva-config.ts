@@ -225,11 +225,11 @@ export const VORQIVA_CONFIG: AgencyConfig = {
     },
     {
       id: 'ironclad-towing',
-      rank: 11,
+      rank: 8,
       name: 'Ironclad Towing',
       colors: ['#0C1B33', '#2563EB', '#F5F6F8'],
       url: 'https://ironclad-towing-professional-site.vercel.app/',
-      tier: 'budget',
+      tier: 'value',
       locked: false,
       tagline: 'Professional towing website concept.',
       highlights: ['Live website preview', 'Towing industry design', 'Open full website'],
