@@ -129,6 +129,19 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       highlights: ['Live website preview', 'Premium visual direction', 'Open full website'],
     },
 
+    {
+      id: 'ironhook-towing',
+      rank: 4,
+      name: 'Ironhook Towing',
+      colors: ['#111827', '#D4A24C', '#F8FAFC'],
+      url: 'https://ironhooktowing.vercel.app/',
+      thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://ironhooktowing.vercel.app/',
+      tier: 'top',
+      locked: false,
+      tagline: 'Premium towing and roadside website concept.',
+      highlights: ['Live website preview', 'Premium towing design', 'Open full website'],
+    },
+
     // VALUE FOR MONEY — balanced showcase options
     {
       id: 'roadside-assistance-agency',
