@@ -99,6 +99,7 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       name: 'Brooklyn Roadside',
       colors: ['#101D27', '#D9FF75', '#F3F1E9'],
       url: 'https://brooklyn-roadside-site.vercel.app/',
+      thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://brooklyn-roadside-site.vercel.app/',
       tier: 'top',
       locked: false,
       tagline: 'Premium towing and roadside website concept.',
