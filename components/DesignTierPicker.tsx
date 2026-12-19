@@ -139,6 +139,11 @@ export function DesignTierPicker({
     slotIndex: number,
     site: SampleSite | null,
   ) {
+    if (!showInlineForm && site) {
+      trackVorqivaEvent('site_pick', { tierId, siteId: site.id, siteName: site.name, siteUrl: site.url, action: 'book_design' });
+      window.location.assign(`/book?${new URLSearchParams({ tier: tierId, sample: site.id })}`);
+      return;
+    }
     const t = VORQIVA_CONFIG.tiers[tierId];
     setSelection({
       kind: 'design',
@@ -161,6 +166,10 @@ export function DesignTierPicker({
   }
 
   function handleSelectCustom() {
+    if (!showInlineForm) {
+      window.location.assign('/book?tier=custom');
+      return;
+    }
     setSelection({
       kind: 'custom',
       label: 'Custom professional package',
@@ -329,12 +338,13 @@ export function DesignTierPicker({
 
                             <button
                               type="button"
+                              disabled={!slot.site}
                               onClick={() =>
                                 handleSelectDesign(tierId, slot.slotId, slot.slotIndex, slot.site)
                               }
                               className="flex-1 min-w-0 min-h-[38px] px-1.5 py-2 rounded-[10px] border-2 border-[var(--vq-brand)] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-xs font-bold hover:opacity-95 active:scale-[0.98] transition-all whitespace-nowrap"
                             >
-                              {isSelected ? 'Picked' : 'Select'}
+                              {showInlineForm ? (isSelected ? 'Picked' : 'Select') : 'Book design'}
                             </button>
                           </div>
                         )}
@@ -432,11 +442,11 @@ export function DesignTierPicker({
                     previewSite.site,
                   );
                   setPreviewSite(null);
-                  scrollToForm();
+                  if (showInlineForm) scrollToForm();
                 }}
                 className="min-h-[38px] px-4 py-1.5 rounded-[8px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-xs font-bold whitespace-nowrap"
               >
-                Select this design
+                {showInlineForm ? 'Select this design' : 'Book this design'}
               </button>
             </div>
           </div>
@@ -485,7 +495,7 @@ export function DesignTierPicker({
       ) : null}
 
       {/* Sticky Bottom Selection Bar */}
-      {selection ? (
+      {showInlineForm && selection ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--vq-line)] bg-[var(--vq-card)] px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
           <div className="mx-auto max-w-[1040px] flex items-center justify-between gap-3">
             <span className="text-xs sm:text-sm font-semibold text-[var(--vq-ink)] truncate">
