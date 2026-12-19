@@ -10,25 +10,31 @@ import { BookingFormCard, type PickedSelection } from './BookingFormCard';
 const THUMB_DESKTOP_WIDTH = 1280;
 const THUMB_DESKTOP_HEIGHT = 960;
 
+const SAMPLE_ICON_PATHS: Record<string, string> = {
+  'brooklyn-roadside': '/assets/images/favicon.svg',
+  'apex-towing': '/assets/favicon.svg',
+  'ironhook-towing': '/logo.svg',
+};
+
 function SiteFavicon({ site }: { site: SampleSite }) {
   const [failed, setFailed] = useState(false);
-  const hostname = new URL(site.url).hostname;
+  const inlineIcons: Record<string, string> = {
+    'apex-recovery-alpha': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#111827"/><path d="M10 39h44v7H10zM15 26h16l9 13H15z" fill="#F97316"/><path d="M19 30h9l5 7H19z" fill="#fff"/><circle cx="19" cy="47" r="5" fill="#fff"/><circle cx="45" cy="47" r="5" fill="#fff"/></svg>',
+    'miller-towing-roadside': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#07142A"/><path d="M6 21h20l-2-5H12l-2-4H6v9z" fill="#FF5B14"/><circle cx="11" cy="23" r="2.5" fill="#fff"/><circle cx="22" cy="23" r="2.5" fill="#fff"/></svg>',
+  };
+  const src = inlineIcons[site.id]
+    ? `data:image/svg+xml,${encodeURIComponent(inlineIcons[site.id])}`
+    : new URL(SAMPLE_ICON_PATHS[site.id] || '/icon.svg', site.url).href;
   return (
     <span
       className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-[5px] border border-[var(--vq-line)] bg-white"
       aria-label={`${site.name} favicon`}
     >
       {!failed ? (
-        <img
-          src={`https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(site.url)}&sz=64`}
-          alt=""
-          className="h-4 w-4 object-contain"
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
+        <img src={src} alt="" className="h-4 w-4 object-contain" loading="lazy" onError={() => setFailed(true)} />
       ) : (
         <span className="text-[10px] font-extrabold" style={{ color: site.colors[0] }}>
-          {hostname.charAt(0).toUpperCase()}
+          {site.name.charAt(0).toUpperCase()}
         </span>
       )}
     </span>
