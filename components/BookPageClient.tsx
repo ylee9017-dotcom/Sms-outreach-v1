@@ -28,12 +28,13 @@ function resolveInitialSelection(
       price: 'custom quote',
     };
   }
+  if (!rawSample) return null;
   const tierId = resolveInitialTier(rawTier);
   const tierIndex = VORQIVA_CONFIG.tierOrder.indexOf(tierId);
   const slots = buildTierDesignSlots(VORQIVA_CONFIG.sites, tierId, tierIndex, 5, 3, seed);
   const matched = rawSample
     ? slots.find((s) => s.site?.id === rawSample && !s.locked)
-    : slots.find((s) => !s.locked);
+    : undefined;
   if (!matched) return null;
   const t = VORQIVA_CONFIG.tiers[tierId];
   return {
@@ -61,23 +62,7 @@ function BookPageContent({ seed }: { seed: number }) {
 
   function handleTierPick(tid: TierId) {
     setActiveTier(tid);
-    const tierIndex = VORQIVA_CONFIG.tierOrder.indexOf(tid);
-    const slots = buildTierDesignSlots(VORQIVA_CONFIG.sites, tid, tierIndex, 5, 3, seed);
-    const firstOpen = slots.find((s) => !s.locked);
-    if (firstOpen) {
-      const t = VORQIVA_CONFIG.tiers[tid];
-      setSelection({
-        kind: 'design',
-        slotId: firstOpen.slotId,
-        tier: tid,
-        designNumber: firstOpen.slotIndex + 1,
-        label: `${t.label} · ${firstOpen.title}`,
-        price: formatCurrency(t.salePrice),
-        regularPrice: formatCurrency(t.regularPrice),
-        savings: calculateSavings(t.regularPrice, t.salePrice),
-        site: firstOpen.site,
-      });
-    }
+    setSelection(null);
   }
 
   const tierIndex = VORQIVA_CONFIG.tierOrder.indexOf(activeTier);
@@ -169,13 +154,20 @@ function BookPageContent({ seed }: { seed: number }) {
               <button type="button" aria-pressed={selection?.kind === 'custom'} onClick={() => setSelection({ kind: 'custom', label: 'Custom professional package', price: 'custom quote' })}
                 className={`mt-4 w-full rounded-xl border px-3 py-2.5 text-sm font-semibold ${selection?.kind === 'custom' ? 'border-[var(--vq-brand)] bg-[var(--vq-soft)] text-[var(--vq-brand)]' : 'border-[var(--vq-line)] text-[var(--vq-mute)] hover:text-[var(--vq-ink)]'}`}>Request a custom package</button>
             </div>
-            <a href="#form" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--vq-brand)] px-4 py-3 text-sm font-semibold text-[var(--vq-brand-ink)] lg:hidden">
+            {selection ? <a href="#form" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--vq-brand)] px-4 py-3 text-sm font-semibold text-[var(--vq-brand-ink)] lg:hidden">
               Continue to booking <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            </a> : null}
           </section>
           <div className="min-w-0">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--vq-brand)]">Step 02</p>
-            <BookingFormCard selection={selection} onResetSelection={() => handleTierPick('budget')} />
+            {selection ? (
+              <BookingFormCard selection={selection} onResetSelection={() => handleTierPick('budget')} />
+            ) : (
+              <section id="form" className="scroll-mt-20 rounded-2xl border border-[var(--vq-line)] bg-[var(--vq-card)] p-5 sm:p-7">
+                <h2 className="font-[var(--font-display)] text-xl font-bold">Schedule your walkthrough</h2>
+                <p className="mt-2 text-sm text-[var(--vq-mute)]">Choose a website design or request a custom package to see available dates and times.</p>
+              </section>
+            )}
           </div>
         </div>
         <div className="mt-10"><SoldProjectsSection compact /></div>
