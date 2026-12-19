@@ -70,8 +70,6 @@ interface BookingFormCardProps {
   onResetSelection?: () => void;
 }
 
-const PREVIEW_WIDTH = 1280;
-const PREVIEW_HEIGHT = 720;
 const EMPTY_DATES: DemoDateOption[] = [];
 let cachedClientDates: DemoDateOption[] | null = null;
 
@@ -127,9 +125,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
     gmailComposeUrl: string;
   } | null>(null);
 
-  const quickPreviewRef = useRef<HTMLDivElement | null>(null);
   const formStartedRef = useRef(false);
-  const [quickPreviewScale, setQuickPreviewScale] = useState(0.25);
 
   const selectedSite = selection?.kind === 'design' ? selection.site : null;
 
@@ -174,21 +170,6 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
     };
   }, []);
 
-  useEffect(() => {
-    if (!selectedSite || selectedSite.iframeBlocked || submittedData) return;
-    const el = quickPreviewRef.current;
-    if (!el) return;
-    const updateScale = () => {
-      const width = el.clientWidth;
-      if (width > 0) {
-        setQuickPreviewScale(width / PREVIEW_WIDTH);
-      }
-    };
-    updateScale();
-    const observer = new ResizeObserver(updateScale);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [selectedSite, submittedData]);
 
   function handleDateSelect(nextDateIso: string) {
     setSelectedDemoDate(nextDateIso);
@@ -510,10 +491,10 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
   return (
     <section
       id="form"
-      className="scroll-mt-20 rounded-[16px] border border-[var(--vq-line)] bg-[var(--vq-card)] p-5 sm:p-6"
+      className="scroll-mt-20 rounded-3xl border border-[var(--vq-line)] bg-[var(--vq-card)] p-5 shadow-sm sm:p-7"
     >
       <h2 className="font-[var(--font-display)] text-xl sm:text-[22px] font-extrabold text-[var(--vq-ink)]">
-        Book your live demo
+        Schedule your walkthrough
       </h2>
 
       <p className="mt-1 text-sm sm:text-[15px] text-[var(--vq-mute)] mb-4">
@@ -542,66 +523,20 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
         )}
       </p>
 
-      {/* Live Quick Preview when an open design with an embeddable URL is selected */}
       {selectedSite ? (
-        <div className="mb-5 rounded-[12px] border border-[var(--vq-line)] bg-[var(--vq-bg)] p-3">
-          <div className="flex items-center justify-between gap-2 mb-2 text-xs">
-            <span className="font-semibold text-[var(--vq-ink)] truncate">
-              Quick Preview · {selectedSite.name}
-            </span>
-            <a
-              href={selectedSite.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-bold text-[var(--vq-brand)] hover:underline shrink-0 whitespace-nowrap"
-            >
-              <span>Open live</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="mb-6 overflow-hidden rounded-2xl border border-[var(--vq-line)] bg-[var(--vq-bg)]">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vq-mute)]">Selected design</p>
+              <p className="mt-0.5 truncate text-sm font-semibold text-[var(--vq-ink)]">{selectedSite.name}</p>
+            </div>
+            <a href={selectedSite.url} target="_blank" rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--vq-brand)] hover:underline">
+              Open live <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
-
-          {selectedSite.iframeBlocked ? (
-            <div className="rounded-[8px] border border-[var(--vq-line)] bg-[var(--vq-card)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-[var(--vq-ink)]">{selectedSite.name}</p>
-                <p className="text-xs text-[var(--vq-mute)] mt-0.5">{selectedSite.tagline}</p>
-              </div>
-              <a
-                href={selectedSite.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-[10px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-xs font-bold whitespace-nowrap shrink-0"
-              >
-                <span>Open live preview</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          ) : (
-            <div
-              ref={quickPreviewRef}
-              className="relative w-full aspect-video rounded-[8px] overflow-hidden border border-[var(--vq-line)] bg-white select-none"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-0 origin-top-left overflow-hidden bg-white"
-                style={{
-                  width: `${PREVIEW_WIDTH}px`,
-                  height: `${PREVIEW_HEIGHT}px`,
-                  transform: `scale(${quickPreviewScale})`,
-                }}
-              >
-                <iframe
-                  key={selectedSite.id}
-                  src={selectedSite.url}
-                  title={`${selectedSite.name} quick preview`}
-                  tabIndex={-1}
-                  scrolling="no"
-                  className="w-full h-full border-0 pointer-events-none"
-                  loading="lazy"
-                />
-              </div>
-            </div>
-          )}
+          <img src={`/sample-thumbnails/${selectedSite.id}.jpg`} alt={`${selectedSite.name} website preview`}
+            className="block aspect-[16/9] w-full object-cover object-top" />
         </div>
       ) : null}
 
@@ -647,7 +582,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
                   <div
                     key={idx}
                     aria-hidden="true"
-                    className="py-2 px-1.5 rounded-[9px] border-2 border-[var(--vq-line)] bg-[var(--vq-card)] text-center opacity-50"
+                    className="py-2 px-1.5 rounded-[9px] border border-[var(--vq-line)] bg-[var(--vq-card)] text-center opacity-50"
                   >
                     <span className="block text-[10px] font-bold uppercase tracking-wide opacity-0">
                       ---
@@ -731,7 +666,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Full name"
-              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base focus:outline-none focus:border-[var(--vq-brand)]"
+              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base focus:outline-none focus:border-[var(--vq-brand)]"
             />
           </div>
 
@@ -747,7 +682,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
               value={phone}
               onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
               placeholder="Best number to reach you"
-              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base font-mono tabular-nums focus:outline-none focus:border-[var(--vq-brand)]"
+              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base font-mono tabular-nums focus:outline-none focus:border-[var(--vq-brand)]"
             />
           </div>
         </div>
@@ -764,7 +699,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
               placeholder="Your business name"
-              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base focus:outline-none focus:border-[var(--vq-brand)]"
+              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base focus:outline-none focus:border-[var(--vq-brand)]"
             />
           </div>
 
@@ -780,7 +715,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
               value={businessPhone}
               onChange={(e) => setBusinessPhone(formatPhoneNumber(e.target.value))}
               placeholder="If different from your mobile"
-              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base font-mono tabular-nums focus:outline-none focus:border-[var(--vq-brand)]"
+              className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base font-mono tabular-nums focus:outline-none focus:border-[var(--vq-brand)]"
             />
           </div>
         </div>
@@ -796,7 +731,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@business.com"
-            className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base focus:outline-none focus:border-[var(--vq-brand)]"
+            className="w-full min-h-[46px] px-3 py-2.5 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-base focus:outline-none focus:border-[var(--vq-brand)]"
           />
         </div>
 
@@ -832,7 +767,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
                   value={serviceAreas}
                   onChange={(e) => setServiceAreas(e.target.value)}
                   placeholder="Cities or corridor covered"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
                 />
               </div>
 
@@ -846,7 +781,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
                   value={timings}
                   onChange={(e) => setTimings(e.target.value)}
                   placeholder="24/7 or Mon–Sat 8am–6pm"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
                 />
               </div>
 
@@ -860,7 +795,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
                   value={experience}
                   onChange={(e) => setExperience(e.target.value)}
                   placeholder="8+ Years"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
                 />
               </div>
 
@@ -874,7 +809,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
                   value={teamCount}
                   onChange={(e) => setTeamCount(e.target.value)}
                   placeholder="4–6 Crew / Technicians"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
                 />
               </div>
 
@@ -888,7 +823,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Any specific features, colors, or questions?"
-                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[10px] border border-[var(--vq-line)] bg-[var(--vq-bg)] text-[var(--vq-ink)] placeholder:text-[var(--vq-mute)]/70 text-sm focus:outline-none focus:border-[var(--vq-brand)]"
                 />
               </div>
             </div>

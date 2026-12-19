@@ -181,9 +181,9 @@ export function DesignTierPicker({
 
   return (
     <>
-      <div className="mx-auto max-w-[1040px] px-4 sm:px-6 py-4 space-y-8">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-8 py-8 space-y-8">
         {/* All Tiers Stacked Cleanly */}
-        <div id="tiers" className="space-y-8">
+        <div id="tiers" className="space-y-10">
           {visibleTiers.map((tierId) => {
             const tier = VORQIVA_CONFIG.tiers[tierId];
             const tierIndex = VORQIVA_CONFIG.tierOrder.indexOf(tierId);
@@ -220,7 +220,7 @@ export function DesignTierPicker({
                   {openCount} of {slots.length} designs open
                 </p>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                   {slots.map((slot) => {
                     const isSelected =
                       selection?.kind === 'design' && selection.slotId === slot.slotId;
@@ -238,7 +238,7 @@ export function DesignTierPicker({
                     return (
                       <div
                         key={slot.slotId}
-                        className={`rounded-[14px] bg-[var(--vq-card)] p-2.5 flex flex-col gap-2 transition-all border-2 ${
+                        className={`rounded-2xl bg-[var(--vq-card)] p-3 flex flex-col gap-3 transition-all shadow-sm border ${
                           isSelected
                             ? 'border-[var(--vq-brand)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--vq-brand)_22%,transparent)]'
                             : 'border-[var(--vq-line)]'

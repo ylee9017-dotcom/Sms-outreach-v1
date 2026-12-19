@@ -29,20 +29,17 @@ export default async function SamplesPage({
     <div className="min-h-screen bg-[var(--vq-bg)] text-[var(--vq-ink)] flex flex-col">
       <Navbar />
 
-      <main className="flex-1 pt-8">
-        <div className="mx-auto max-w-[1040px] px-4 sm:px-6 mb-2">
-          <p className="font-[var(--font-display)] text-xs font-bold tracking-[0.08em] uppercase text-[var(--vq-brand)] mb-1.5">
-            Live Designs · Christmas Discount
-          </p>
-          <h1 className="font-[var(--font-display)] text-[clamp(1.75rem,4.5vw,2.35rem)] font-extrabold leading-[1.15] tracking-[-0.025em] text-[var(--vq-ink)] [text-wrap:balance]">
-            Preview &amp; pick your website design
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-[var(--vq-mute)] max-w-2xl">
-            Open designs are ready to preview live, while booked slots are already claimed. Tap
-            Preview to inspect any open design live, or Select to reserve it.
-          </p>
-        </div>
-
+      <main className="flex-1">
+        <section className="relative overflow-hidden border-b border-slate-700/50 bg-[#111c35] text-white">
+          <div aria-hidden="true" className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(ellipse at 85% 10%, #385dcc 0%, transparent 50%), linear-gradient(115deg, transparent 55%, #20365d 100%)' }} />
+          <div className="relative mx-auto max-w-[1200px] px-4 sm:px-8 py-9 sm:py-14">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200">VORQIVA · Website collection</p>
+            <h1 className="mt-2 font-[var(--font-display)] text-3xl sm:text-5xl font-bold leading-tight tracking-[-0.045em]">Explore website designs</h1>
+            <p className="mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">
+              Compare available designs across three packages. Preview a site, select your favorite, and schedule a walkthrough.
+            </p>
+          </div>
+        </section>
         <DesignTierPicker initialTier={initialTier} showInlineForm={true} seed={seed} />
       </main>
 
