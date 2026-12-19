@@ -36,11 +36,11 @@ export default async function SamplesPage({
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200">VORQIVA · Website collection</p>
             <h1 className="mt-2 font-[var(--font-display)] text-3xl sm:text-5xl font-bold leading-tight tracking-[-0.045em]">Explore website designs</h1>
             <p className="mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">
-              Compare available designs across three packages. Preview a site, select your favorite, and schedule a walkthrough.
+              Compare available designs across three packages. Preview a site, choose a design to continue to booking.
             </p>
           </div>
         </section>
-        <DesignTierPicker initialTier={initialTier} showInlineForm={true} seed={seed} />
+        <DesignTierPicker initialTier={initialTier} showInlineForm={false} seed={seed} />
       </main>
 
       <FooterSection />
