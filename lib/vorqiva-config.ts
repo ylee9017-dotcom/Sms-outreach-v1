@@ -142,6 +142,19 @@ export const VORQIVA_CONFIG: AgencyConfig = {
       highlights: ['Live website preview', 'Premium towing design', 'Open full website'],
     },
 
+    {
+      id: 'steadfast-towing-recovery',
+      rank: 5,
+      name: 'Steadfast Towing & Recovery',
+      colors: ['#14202B', '#D9A441', '#F5F7FA'],
+      url: 'https://steadfast-towing-recovery.vercel.app/',
+      thumbnailUrl: 'https://image.thum.io/get/width/1280/crop/960/noanimate/https://steadfast-towing-recovery.vercel.app/',
+      tier: 'top',
+      locked: false,
+      tagline: 'Premium towing and vehicle recovery website concept.',
+      highlights: ['Live website preview', 'Towing and recovery design', 'Open full website'],
+    },
+
     // VALUE FOR MONEY — balanced showcase options
     {
       id: 'roadside-assistance-agency',
