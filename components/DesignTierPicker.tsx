@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ExternalLink, Lock, X } from 'lucide-react';
 import { VORQIVA_CONFIG, type SampleSite, type TierId } from '@/lib/vorqiva-config';
 import { buildTierDesignSlots, calculateSavings, formatCurrency } from '@/lib/vorqiva-logic';
 import { trackVorqivaEvent } from '@/lib/vorqiva-analytics';
 import { BookingFormCard, type PickedSelection } from './BookingFormCard';
 
-const THUMB_DESKTOP_WIDTH = 1280;
-const THUMB_DESKTOP_HEIGHT = 960;
 
 const SAMPLE_ICON_PATHS: Record<string, string> = {
   'brooklyn-roadside': '/assets/images/favicon.svg',
@@ -48,89 +46,23 @@ function ThumbnailLivePreview({
   site: SampleSite;
   onOpenPreview: () => void;
 }) {
-  const boxRef = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(0.14);
-  const [thumbnailFailed, setThumbnailFailed] = useState(false);
-
-  useEffect(() => {
-    if (site.iframeBlocked) return;
-    const el = boxRef.current;
-    if (!el) return;
-    const update = () => {
-      const w = el.clientWidth;
-      if (w > 0) setScale(w / THUMB_DESKTOP_WIDTH);
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [site.id, site.iframeBlocked]);
-
+  const [failed, setFailed] = useState(false);
   return (
-    <div
-      ref={boxRef}
-      className="relative aspect-[4/3] rounded-[9px] overflow-hidden border border-[var(--vq-line)] bg-white select-none"
-    >
-      {site.thumbnailUrl && !thumbnailFailed ? (
+    <div className="relative aspect-[4/3] rounded-[9px] overflow-hidden border border-[var(--vq-line)] bg-white select-none">
+      {!failed ? (
         <img
-          src={site.thumbnailUrl}
+          src={`/sample-thumbnails/${site.id}.jpg`}
           alt={`${site.name} website thumbnail`}
           className="absolute inset-0 h-full w-full object-cover object-top"
           loading="lazy"
-          onError={() => setThumbnailFailed(true)}
+          decoding="async"
+          onError={() => setFailed(true)}
         />
-      ) : site.iframeBlocked || (site.thumbnailUrl && thumbnailFailed) ? (
-        <div
-          className="absolute inset-0 p-2.5 flex flex-col justify-between text-left"
-          style={{
-            background: `linear-gradient(145deg, ${site.colors[0]} 0%, ${site.colors[0]} 75%, ${site.colors[1]}22 100%)`,
-          }}
-        >
-          <div className="flex items-center justify-between gap-1">
-            <span
-              className="h-1.5 w-8 rounded-full opacity-90"
-              style={{ backgroundColor: site.colors[1] }}
-            />
-            <span className="flex items-center gap-0.5">
-              {site.colors.map((hex, i) => (
-                <span
-                  key={i}
-                  className="h-2 w-2 rounded-full border border-white/30"
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </span>
-          </div>
-          <div className="space-y-1">
-            <div className="h-2 w-4/5 rounded-[2px] bg-white/90" />
-            <div className="h-1.5 w-3/5 rounded-[2px] bg-white/45" />
-            <div
-              className="mt-1.5 inline-block h-3.5 w-14 rounded-[3px]"
-              style={{ backgroundColor: site.colors[1] }}
-            />
-          </div>
-        </div>
       ) : (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 origin-top-left overflow-hidden bg-white"
-          style={{
-            width: `${THUMB_DESKTOP_WIDTH}px`,
-            height: `${THUMB_DESKTOP_HEIGHT}px`,
-            transform: `scale(${scale})`,
-          }}
-        >
-          <iframe
-            src={site.url}
-            title={`${site.name} thumbnail preview`}
-            tabIndex={-1}
-            scrolling="no"
-            className="w-full h-full border-0 pointer-events-none"
-            loading="lazy"
-          />
+        <div className="absolute inset-0 flex items-center justify-center p-3 text-center text-sm font-semibold text-[var(--vq-ink)]" style={{ backgroundColor: site.colors[2] }}>
+          {site.name}
         </div>
       )}
-
       <button
         type="button"
         onClick={onOpenPreview}
@@ -514,7 +446,7 @@ export function DesignTierPicker({
               <div className="absolute inset-0 overflow-hidden bg-[#101D27]">
                 {previewSite.site.thumbnailUrl ? (
                   <img
-                    src={previewSite.site.thumbnailUrl}
+                    src={`/sample-thumbnails/${previewSite.site.id}.jpg`}
                     alt={`${previewSite.site.name} full-page website screenshot`}
                     className="absolute inset-0 h-full w-full object-contain object-top"
                     loading="eager"
