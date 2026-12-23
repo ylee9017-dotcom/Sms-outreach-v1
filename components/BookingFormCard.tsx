@@ -493,10 +493,6 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       id="form"
       className="scroll-mt-20 rounded-3xl border border-[var(--vq-line)] bg-[var(--vq-card)] p-5 shadow-sm sm:p-7"
     >
-      <h2 className="font-[var(--font-display)] text-xl sm:text-[22px] font-extrabold text-[var(--vq-ink)]">
-        Schedule your walkthrough
-      </h2>
-
       <p className="mt-1 text-sm sm:text-[15px] text-[var(--vq-mute)] mb-4">
         {selection ? (
           <>
