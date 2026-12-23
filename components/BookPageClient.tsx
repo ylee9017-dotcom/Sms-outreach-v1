@@ -31,9 +31,9 @@ function BookingContent() {
   return <div className="vq-book">
     <section className="vq-hero"><div className="vq-wrap vq-hero-inner">
       <div className="vq-kicker">VORQIVA · Website booking</div>
-      <h1>Book your website demo</h1>
-      <p>Choose your package and design, then find a time to talk through your new website.</p>
-      <div className="vq-tag">◷ &nbsp;15-minute walkthrough</div>
+      <h1>Book a free website walkthrough</h1>
+      <p>Explore website designs for your business, then choose a free 15-minute walkthrough.</p>
+      <div className="vq-tag">◷ &nbsp;Free · 15-minute walkthrough</div>
     </div></section>
     <main className="vq-wrap">
       <div className="vq-steps" aria-label="Booking progress">
@@ -54,7 +54,7 @@ function BookingContent() {
               return <button key={id} type="button" aria-pressed={tier === id && !custom} onClick={() => changeTier(id)}
                 className={'vq-tier ' + (tier === id && !custom ? 'vq-selected' : '')}>
                 <span className="vq-radio" /><span className="vq-info"><strong>{item.label}</strong><small>{item.summary}</small></span>
-                <span className="vq-price">{formatCurrency(item.salePrice)}</span>
+                <span className="vq-count">5 designs</span>
               </button>;
             })}</div>
             <hr className="vq-divider" />
@@ -80,9 +80,7 @@ function BookingContent() {
                     <div className="vq-kicker">Your selected design</div>
                     <h3 className="mt-1 text-lg font-bold text-[#172039]">{selection.site.name}</h3>
                     <p className="mt-1 text-sm text-[#647086]">
-                      {VORQIVA_CONFIG.tiers[selection.tier].label} · <strong className="text-[#172039]">{selection.price}</strong>
-                      {selection.regularPrice ? <span className="ml-2 line-through">{selection.regularPrice}</span> : null}
-                      {selection.savings ? <span className="ml-2 font-semibold text-[#218354]">Save ${selection.savings}</span> : null}
+                      {VORQIVA_CONFIG.tiers[selection.tier].label} · Website example
                     </p>
                   </div>
                   <a href={selection.site.url} target="_blank" rel="noopener noreferrer"
@@ -102,14 +100,13 @@ function BookingContent() {
         </div>
         <aside className="vq-panel vq-summary">
           <div className="vq-art" aria-hidden="true"><div className="vq-browser"><div className="vq-bar"><i/><i/><i/></div><div className="vq-artbody"><div className="vq-artlines"><b/><b/><b/></div><div className="vq-artbox"/></div></div></div>
-          <div className="vq-kicker">Your booking</div><h2>Package summary</h2>
-          <div className="vq-row"><span>Package</span><strong>{custom ? 'Custom package' : t.label}</strong></div>
-          <div className="vq-row"><span>Design</span><strong>{custom ? 'Custom' : selection?.kind === 'design' ? selection.site?.name : 'Not selected'}</strong></div>
-          <div className="vq-row"><span>Care plan</span><strong>{custom ? 'To be quoted' : t.carePlan.split(' — ')[0].replace('Includes ', '')}</strong></div>
-          <hr className="vq-divider" /><div className="vq-row"><span>Website price</span><strong className="vq-total">{custom ? 'Quote' : formatCurrency(t.salePrice)}</strong></div>
-          <hr className="vq-divider" /><h3 className="font-bold text-lg">Included with your site</h3>
-          <ul className="vq-benefits">{['Mobile-ready website','Hosting and SSL','Design tailored to your business'].map(s => <li key={s}><span className="vq-check">✓</span>{s}</li>)}</ul>
-          <div className="vq-note">Review your selection before booking your walkthrough.</div>
+          <div className="vq-kicker">Your booking</div><h2>Free website walkthrough</h2>
+          <p className="vq-muted">See how a website could look for your business in a personal 15-minute walkthrough.</p>
+          <div className="vq-row"><span>Selected design</span><strong>{custom ? 'Custom concept' : selection?.kind === 'design' ? selection.site?.name : 'Choose a design'}</strong></div>
+          <hr className="vq-divider" />
+          <h3 className="font-bold text-lg">What to expect</h3>
+          <ul className="vq-benefits">{['View a live website example','Discuss your business and goals','Explore how your site could look'].map(s => <li key={s}><span className="vq-check">✓</span>{s}</li>)}</ul>
+          <div className="vq-note">Free to book. No payment is required to view the preview or schedule a walkthrough.</div>
         </aside>
       </div>
       <footer className="vq-bottom"><span>© VORQIVA · Think Digital. Grow Bigger.</span><a href="/contact">Contact us</a></footer>
