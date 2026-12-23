@@ -77,8 +77,13 @@ function BookingContent() {
               <section className="mb-5 overflow-hidden rounded-[19px] border border-[#dce2ed] bg-white shadow-sm" aria-label="Live design preview">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
                   <div className="min-w-0">
-                    <div className="vq-kicker">Live preview</div>
+                    <div className="vq-kicker">Your selected design</div>
                     <h3 className="mt-1 text-lg font-bold text-[#172039]">{selection.site.name}</h3>
+                    <p className="mt-1 text-sm text-[#647086]">
+                      {VORQIVA_CONFIG.tiers[selection.tier].label} · <strong className="text-[#172039]">{selection.price}</strong>
+                      {selection.regularPrice ? <span className="ml-2 line-through">{selection.regularPrice}</span> : null}
+                      {selection.savings ? <span className="ml-2 font-semibold text-[#218354]">Save ${selection.savings}</span> : null}
+                    </p>
                   </div>
                   <a href={selection.site.url} target="_blank" rel="noopener noreferrer"
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[11px] bg-[#315cf5] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#2449d9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315cf5]">
@@ -91,7 +96,7 @@ function BookingContent() {
                 <p className="px-4 py-2 text-xs text-[#647086] sm:px-5">Interactive website preview. If the site does not load here, use Open live website.</p>
               </section>
             ) : null}
-            <BookingFormCard selection={selection} enableReview onReviewChange={reviewing => navigate(reviewing ? 2 : 1)} onResetSelection={reset} />
+            <BookingFormCard selection={selection} hideSelectionDetails={selection?.kind === 'design'} enableReview onReviewChange={reviewing => navigate(reviewing ? 2 : 1)} onResetSelection={reset} />
             {step === 1 ? <div className="vq-actions"><button type="button" className="vq-secondary" onClick={() => navigate(0)}>← Change package</button></div> : null}
           </div>}
         </div>
