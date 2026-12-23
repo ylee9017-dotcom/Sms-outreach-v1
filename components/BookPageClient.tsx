@@ -1,188 +1,102 @@
 'use client';
-
 import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/Navbar';
 import { FooterSection } from '@/components/FooterSection';
 import { BookingFormCard, type PickedSelection } from '@/components/BookingFormCard';
-import { ArrowUpRight, Check, Layers3, CalendarDays } from 'lucide-react';
-import { SoldProjectsSection } from '@/components/SoldProjectsSection';
-import { VORQIVA_CONFIG, type TierId } from '@/lib/vorqiva-config';
-import { buildTierDesignSlots, calculateSavings, formatCurrency } from '@/lib/vorqiva-logic';
+import { VORQIVA_CONFIG, type TierId, type SampleSite } from '@/lib/vorqiva-config';
+import { calculateSavings, formatCurrency } from '@/lib/vorqiva-logic';
 
-function resolveInitialTier(rawTier: string | null): TierId {
-  return rawTier && ['budget', 'value', 'top'].includes(rawTier)
-    ? (rawTier as TierId)
-    : 'budget';
+function makeSelection(tier: TierId, site: SampleSite): PickedSelection {
+  const t = VORQIVA_CONFIG.tiers[tier];
+  const number = VORQIVA_CONFIG.sites.filter(s => s.tier === tier && !s.locked).findIndex(s => s.id === site.id) + 1;
+  return { kind: 'design', slotId: site.id, tier, designNumber: number, label: t.label + ' · ' + site.name,
+    price: formatCurrency(t.salePrice), regularPrice: formatCurrency(t.regularPrice),
+    savings: calculateSavings(t.regularPrice, t.salePrice), site };
 }
-
-function resolveInitialSelection(
-  rawTier: string | null,
-  rawSample: string | null,
-  seed: number,
-): PickedSelection | null {
-  if (rawTier === 'custom') {
-    return {
-      kind: 'custom',
-      label: 'Custom professional package',
-      price: 'custom quote',
-    };
-  }
-  if (!rawSample) return null;
-  const tierId = resolveInitialTier(rawTier);
-  const tierIndex = VORQIVA_CONFIG.tierOrder.indexOf(tierId);
-  const slots = buildTierDesignSlots(VORQIVA_CONFIG.sites, tierId, tierIndex, 5, 3, seed);
-  const matched = rawSample
-    ? slots.find((s) => s.site?.id === rawSample && !s.locked)
-    : undefined;
-  if (!matched) return null;
-  const t = VORQIVA_CONFIG.tiers[tierId];
-  return {
-    kind: 'design',
-    slotId: matched.slotId,
-    tier: tierId,
-    designNumber: matched.slotIndex + 1,
-    label: `${t.label} · ${matched.title}`,
-    price: formatCurrency(t.salePrice),
-    regularPrice: formatCurrency(t.regularPrice),
-    savings: calculateSavings(t.regularPrice, t.salePrice),
-    site: matched.site,
-  };
-}
-
-function BookPageContent({ seed }: { seed: number }) {
-  const searchParams = useSearchParams();
-  const rawTier = searchParams.get('tier');
-  const rawSample = searchParams.get('sample');
-
-  const [activeTier, setActiveTier] = useState<TierId>(() => resolveInitialTier(rawTier));
-  const [selection, setSelection] = useState<PickedSelection | null>(() =>
-    resolveInitialSelection(rawTier, rawSample, seed),
-  );
-
-  function handleTierPick(tid: TierId) {
-    setActiveTier(tid);
-    setSelection(null);
-  }
-
-  const tierIndex = VORQIVA_CONFIG.tierOrder.indexOf(activeTier);
-  const currentSlots = buildTierDesignSlots(
-    VORQIVA_CONFIG.sites,
-    activeTier,
-    tierIndex,
-    5,
-    3,
-    seed,
-  ).filter((s) => !s.locked);
-
-  return (
-    <>
-      <section className="relative overflow-hidden border-b border-slate-700/50 bg-[#111c35] text-white">
-        <div aria-hidden="true" className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(ellipse at 85% 10%, #385dcc 0%, transparent 50%), linear-gradient(115deg, transparent 55%, #20365d 100%)' }} />
-        <div className="relative mx-auto max-w-[1200px] px-4 sm:px-8 py-9 sm:py-14">
-          <a href="/samples" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-200 hover:text-white">
-            Website collection <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
-          <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200">VORQIVA · Demo booking</p>
-              <h1 className="mt-2 font-[var(--font-display)] text-3xl sm:text-5xl font-bold leading-tight tracking-[-0.045em]">Book your website demo</h1>
-              <p className="mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-slate-300">Choose a website design, reserve a 15-minute walkthrough, and share the details for your tailored preview.</p>
-            </div>
-            <div className="flex items-center gap-3 text-xs font-medium text-slate-200">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-2"><Layers3 className="h-4 w-4 text-blue-300" aria-hidden="true" /> Choose design</span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-2"><CalendarDays className="h-4 w-4 text-blue-300" aria-hidden="true" /> Book demo</span>
-            </div>
+function BookingContent() {
+  const params = useSearchParams();
+  const rawTier = params.get('tier');
+  const initialTier: TierId = rawTier === 'value' || rawTier === 'top' ? rawTier : 'budget';
+  const initialSite = VORQIVA_CONFIG.sites.find(s => s.id === params.get('sample') && s.tier === initialTier && !s.locked);
+  const [tier, setTier] = useState<TierId>(initialTier);
+  const [selection, setSelection] = useState<PickedSelection | null>(() => rawTier === 'custom'
+    ? { kind: 'custom', label: 'Custom professional package', price: 'custom quote' }
+    : initialSite ? makeSelection(initialTier, initialSite) : null);
+  const [step, setStep] = useState(0);
+  const sites = VORQIVA_CONFIG.sites.filter(s => s.tier === tier && !s.locked).slice(0, 5);
+  const t = VORQIVA_CONFIG.tiers[tier];
+  const custom = selection?.kind === 'custom';
+  function changeTier(id: TierId) { setTier(id); setSelection(null); }
+  function reset() { setSelection(null); setStep(0); }
+  function navigate(n: number) { setStep(n); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  return <div className="vq-book">
+    <section className="vq-hero"><div className="vq-wrap vq-hero-inner">
+      <div className="vq-kicker">VORQIVA · Website booking</div>
+      <h1>Book your website demo</h1>
+      <p>Choose your package and design, then find a time to talk through your new website.</p>
+      <div className="vq-tag">◷ &nbsp;15-minute walkthrough</div>
+    </div></section>
+    <main className="vq-wrap">
+      <div className="vq-steps" aria-label="Booking progress">
+        {['Choose package','Booking details','Review'].map((s,i) => <React.Fragment key={s}>
+          {i > 0 ? <span className="vq-line" /> : null}
+          <div className={'vq-step ' + (i === step ? 'vq-current' : i < step ? 'vq-done' : '')} aria-current={i === step ? 'step' : undefined}>
+            <span className="vq-num">{i < step ? '✓' : i + 1}</span>{s}
           </div>
-        </div>
-      </section>
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-8 py-7 sm:py-10">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-8">
-          <section id="tiers" className="space-y-5" aria-labelledby="choose-heading">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--vq-brand)]">Step 01</p>
-              <h2 id="choose-heading" className="mt-1 font-[var(--font-display)] text-2xl font-bold tracking-tight">Choose your design</h2>
-              <p className="mt-1 text-sm text-[var(--vq-mute)]">Select a package, then pick a website preview.</p>
-            </div>
-            <div className="space-y-2" aria-label="Website packages">
-              {VORQIVA_CONFIG.tierOrder.map((tid) => {
-                const t = VORQIVA_CONFIG.tiers[tid];
-                const isSel = selection?.kind !== 'custom' && activeTier === tid;
-                return (
-                  <button key={tid} type="button" aria-pressed={isSel} onClick={() => handleTierPick(tid)}
-                    className={`w-full rounded-2xl border px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--vq-brand)] ${isSel ? 'border-[var(--vq-brand)] bg-[var(--vq-soft)]' : 'border-[var(--vq-line)] bg-[var(--vq-card)] hover:border-[var(--vq-brand)]'}`}>
-                    <span className="flex items-center justify-between gap-3">
-                      <span className="flex items-center gap-3">
-                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${isSel ? 'border-[var(--vq-brand)] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)]' : 'border-[var(--vq-line)]'}`}>{isSel ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}</span>
-                        <span className="font-semibold">{t.label}</span>
-                      </span>
-                      <span className="text-lg font-bold tabular-nums">{formatCurrency(t.salePrice)}</span>
-                    </span>
-                    <span className="mt-1.5 ml-8 block text-xs leading-relaxed text-[var(--vq-mute)]">{t.summary}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="rounded-2xl border border-[var(--vq-line)] bg-[var(--vq-card)] p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-semibold text-base">Available designs</h3>
-                  <p className="mt-0.5 text-xs text-[var(--vq-mute)]">{VORQIVA_CONFIG.tiers[activeTier].label} collection</p>
-                </div>
-                <a href="/samples" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--vq-brand)] hover:underline">Browse all <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /></a>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {currentSlots.map((slot) => {
-                  const isSel = selection?.kind === 'design' && selection.slotId === slot.slotId;
-                  return (
-                    <button key={slot.slotId} type="button" aria-pressed={isSel} onClick={() => {
-                      const t = VORQIVA_CONFIG.tiers[activeTier];
-                      setSelection({ kind: 'design', slotId: slot.slotId, tier: activeTier,
-                        designNumber: slot.slotIndex + 1, label: `${t.label} · ${slot.title}`,
-                        price: formatCurrency(t.salePrice), regularPrice: formatCurrency(t.regularPrice),
-                        savings: calculateSavings(t.regularPrice, t.salePrice), site: slot.site });
-                    }} className={`overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--vq-brand)] ${isSel ? 'border-[var(--vq-brand)] ring-1 ring-[var(--vq-brand)]' : 'border-[var(--vq-line)] hover:border-[var(--vq-brand)]'}`}>
-                      <span className="relative block aspect-[4/3] bg-[var(--vq-bg)]">
-                        {slot.site ? <img src={`/sample-thumbnails/${slot.site.id}.jpg`} alt="" loading="lazy" className="h-full w-full object-cover object-top" /> : null}
-                        {isSel ? <span className="absolute right-2 top-2 rounded-full bg-[var(--vq-brand)] p-1 text-[var(--vq-brand-ink)]"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span> : null}
-                      </span>
-                      <span className="block px-2.5 py-2 text-xs font-semibold leading-snug">{slot.site?.name ?? slot.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <button type="button" aria-pressed={selection?.kind === 'custom'} onClick={() => setSelection({ kind: 'custom', label: 'Custom professional package', price: 'custom quote' })}
-                className={`mt-4 w-full rounded-xl border px-3 py-2.5 text-sm font-semibold ${selection?.kind === 'custom' ? 'border-[var(--vq-brand)] bg-[var(--vq-soft)] text-[var(--vq-brand)]' : 'border-[var(--vq-line)] text-[var(--vq-mute)] hover:text-[var(--vq-ink)]'}`}>Request a custom package</button>
-            </div>
-            {selection ? <a href="#form" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--vq-brand)] px-4 py-3 text-sm font-semibold text-[var(--vq-brand-ink)] lg:hidden">
-              Continue to booking <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a> : null}
-          </section>
-          <div className="min-w-0">
-            {selection ? (
-              <>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--vq-brand)]">Step 02</p>
-                <BookingFormCard selection={selection} onResetSelection={() => handleTierPick('budget')} />
-              </>
-            ) : null}
-          </div>
-        </div>
-        <div className="mt-10"><SoldProjectsSection compact /></div>
+        </React.Fragment>)}
       </div>
-    </>
-  );
+      <div className="vq-layout">
+        <div>
+          {step === 0 ? <section className="vq-panel">
+            <div className="vq-kicker">Step 01</div><h2>Choose your package</h2>
+            <p className="vq-muted">Select the level that fits your business, then pick a design.</p>
+            <div className="vq-tiers">{VORQIVA_CONFIG.tierOrder.map(id => {
+              const item = VORQIVA_CONFIG.tiers[id];
+              return <button key={id} type="button" aria-pressed={tier === id && !custom} onClick={() => changeTier(id)}
+                className={'vq-tier ' + (tier === id && !custom ? 'vq-selected' : '')}>
+                <span className="vq-radio" /><span className="vq-info"><strong>{item.label}</strong><small>{item.summary}</small></span>
+                <span className="vq-price">{formatCurrency(item.salePrice)}</span>
+              </button>;
+            })}</div>
+            <hr className="vq-divider" />
+            <div className="vq-head"><h3 className="font-bold text-lg">Available designs</h3><span className="vq-count">{sites.length} open</span></div>
+            <div className="vq-designs">{sites.map(site => {
+              const selected = selection?.kind === 'design' && selection.site?.id === site.id;
+              return <button key={site.id} type="button" aria-pressed={selected} onClick={() => setSelection(makeSelection(tier, site))}
+                className={'vq-design ' + (selected ? 'vq-selected' : '')}>
+                <span className="vq-thumb"><img src={'/sample-thumbnails/' + site.id + '.jpg'} alt="" loading="lazy" /></span>
+                <span className="vq-design-name">{site.name}</span>
+              </button>;
+            })}</div>
+            <div className="vq-actions">
+              <button type="button" className={'vq-secondary ' + (custom ? 'vq-selected' : '')} onClick={() => setSelection({ kind:'custom', label:'Custom professional package', price:'custom quote' })}>Custom package</button>
+              <button type="button" className="vq-primary" disabled={!selection} onClick={() => navigate(1)}>Continue →</button>
+            </div>
+          </section> : <div>
+            {step === 1 ? <div className="vq-formtop"><div className="vq-kicker">Step 02</div><h2 className="text-2xl font-bold">Booking details</h2></div> : null}
+            <BookingFormCard selection={selection} enableReview onReviewChange={reviewing => navigate(reviewing ? 2 : 1)} onResetSelection={reset} />
+            {step === 1 ? <div className="vq-actions"><button type="button" className="vq-secondary" onClick={() => navigate(0)}>← Change package</button></div> : null}
+          </div>}
+        </div>
+        <aside className="vq-panel vq-summary">
+          <div className="vq-art" aria-hidden="true"><div className="vq-browser"><div className="vq-bar"><i/><i/><i/></div><div className="vq-artbody"><div className="vq-artlines"><b/><b/><b/></div><div className="vq-artbox"/></div></div></div>
+          <div className="vq-kicker">Your booking</div><h2>Package summary</h2>
+          <div className="vq-row"><span>Package</span><strong>{custom ? 'Custom package' : t.label}</strong></div>
+          <div className="vq-row"><span>Design</span><strong>{custom ? 'Custom' : selection?.kind === 'design' ? selection.site?.name : 'Not selected'}</strong></div>
+          <div className="vq-row"><span>Care plan</span><strong>{custom ? 'To be quoted' : t.carePlan.split(' — ')[0].replace('Includes ', '')}</strong></div>
+          <hr className="vq-divider" /><div className="vq-row"><span>Website price</span><strong className="vq-total">{custom ? 'Quote' : formatCurrency(t.salePrice)}</strong></div>
+          <hr className="vq-divider" /><h3 className="font-bold text-lg">Included with your site</h3>
+          <ul className="vq-benefits">{['Mobile-ready website','Hosting and SSL','Design tailored to your business'].map(s => <li key={s}><span className="vq-check">✓</span>{s}</li>)}</ul>
+          <div className="vq-note">Review your selection before booking your walkthrough.</div>
+        </aside>
+      </div>
+      <div className="vq-bottom">VORQIVA · Think Digital. Grow Bigger.</div>
+    </main>
+    <style dangerouslySetInnerHTML={{__html: CSS}} />
+  </div>;
 }
-
 export function BookPageClient({ seed }: { seed: number }) {
-  return (
-    <div className="min-h-screen bg-[var(--vq-bg)] text-[var(--vq-ink)] flex flex-col">
-      <Navbar />
-      <main className="flex-1">
-        <Suspense fallback={<div className="py-20 text-center text-sm text-[var(--vq-mute)]">Loading booking form...</div>}>
-          <BookPageContent seed={seed} />
-        </Suspense>
-      </main>
-      <FooterSection />
-    </div>
-  );
+  return <div className="flex min-h-screen flex-col"><Navbar /><Suspense fallback={<div className="py-20 text-center">Loading booking page...</div>}><BookingContent /></Suspense><FooterSection /></div>;
 }
+const CSS = "\n.vq-book{background:#f5f6fa;color:#172039;min-height:80vh}.vq-wrap{max-width:1200px;margin:auto;padding:0 32px}.vq-hero{color:white;background:radial-gradient(ellipse at 85% 10%,#294b98 0%,transparent 48%),#101b34;position:relative;overflow:hidden}.vq-hero:after{content:\"\";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(90deg,transparent 25%,black)}.vq-hero-inner{position:relative;z-index:1;padding-top:39px;padding-bottom:43px}.vq-kicker{font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:750;color:#315cf5}.vq-hero .vq-kicker{color:#a9beff}.vq-hero h1{font-size:clamp(34px,4.2vw,58px);line-height:1.08;letter-spacing:-.055em;margin:12px 0 10px;font-weight:760}.vq-hero p{color:#c1cce3;margin:0;font-size:17px;max-width:650px}.vq-tag{display:inline-flex;gap:8px;align-items:center;margin-top:19px;border:1px solid #ffffff30;background:#ffffff0c;border-radius:30px;padding:5px 12px;color:#dce5fa;font-size:12px;font-weight:600}.vq-steps{display:flex;align-items:center;gap:14px;margin:24px 0}.vq-step{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;color:#69748a;white-space:nowrap}.vq-num{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;border:1px solid #d5dce9;background:white;font-size:12px}.vq-current{color:#234ee1}.vq-current .vq-num,.vq-done .vq-num{background:#315cf5;color:white;border-color:#315cf5}.vq-line{height:1px;background:#d7deeb;flex:1}.vq-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(265px,.8fr);gap:24px;align-items:start}.vq-panel,.vq-layout #form{background:white;border:1px solid #e0e5ef;border-radius:19px;padding:24px;box-shadow:0 3px 12px #15244306}.vq-panel h2{font-size:25px;letter-spacing:-.035em;line-height:1.2;margin:5px 0;font-weight:750}.vq-muted{color:#647086;font-size:14px;margin:5px 0 18px}.vq-tiers{display:grid;gap:10px}.vq-tier{width:100%;text-align:left;background:white;border:1px solid #dce2ed;border-radius:13px;padding:15px;display:flex;align-items:center;gap:12px;color:inherit}.vq-selected{border-color:#315cf5!important;background:#f1f4ff!important;box-shadow:0 0 0 1px #315cf5}.vq-radio{border:1.5px solid #b9c3d5;border-radius:50%;width:19px;height:19px;flex:none;display:grid;place-items:center}.vq-selected .vq-radio{border-color:#315cf5}.vq-selected .vq-radio:after{content:\"\";width:9px;height:9px;background:#315cf5;border-radius:50%}.vq-info{flex:1}.vq-info strong,.vq-info small{display:block}.vq-info small{color:#647086;font-size:12px;margin-top:2px}.vq-price{font-weight:780;font-size:22px;letter-spacing:-.04em}.vq-divider{border:0;border-top:1px solid #e4e8f1;margin:23px 0}.vq-designs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:13px}.vq-design{padding:0;text-align:left;background:white;color:inherit;border:1px solid #dce2ed;border-radius:11px;overflow:hidden}.vq-thumb{height:80px;background:#1b2835;display:block}.vq-thumb img{width:100%;height:100%;object-fit:cover;object-position:top}.vq-design-name{padding:9px 8px;font-size:12px;font-weight:650;display:block}.vq-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.vq-count{font-size:11px;font-weight:650;color:#326648;background:#e8f7ed;border-radius:20px;padding:4px 9px}.vq-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px}.vq-primary,.vq-secondary{border-radius:11px;padding:12px 19px;font-weight:700}.vq-primary{background:#315cf5;color:white;border:0}.vq-primary:disabled{opacity:.55;cursor:not-allowed}.vq-secondary{background:white;border:1px solid #dce2ed;color:#24314b}.vq-summary{position:sticky;top:85px}.vq-art{height:145px;border-radius:13px;background:radial-gradient(ellipse at 80% 20%,#4779ff,#152852 72%);padding:19px;overflow:hidden;margin-bottom:18px}.vq-browser{border:1px solid #ffffff45;border-radius:9px;background:#182747;box-shadow:0 10px 24px #07132d60;height:133px;transform:rotate(-4deg) translateY(5px);padding:9px}.vq-bar{display:flex;gap:4px;border-bottom:1px solid #ffffff20;padding-bottom:7px}.vq-bar i{width:5px;height:5px;background:#a9bcf8;border-radius:50%}.vq-artbody{display:flex;gap:12px;padding:11px 3px}.vq-artlines{flex:1}.vq-artlines b{display:block;height:6px;border-radius:3px;background:#e2eaff;margin-bottom:5px}.vq-artlines b:nth-child(2){width:75%}.vq-artlines b:nth-child(3){width:40%;background:#6791ff;margin-top:12px}.vq-artbox{width:38%;height:49px;border-radius:5px;background:linear-gradient(135deg,#93b2ff,#436bea)}.vq-row{display:flex;justify-content:space-between;gap:10px;margin:10px 0;font-size:13px;color:#657087}.vq-row strong{color:#172039;text-align:right}.vq-total{font-size:24px;font-weight:780}.vq-benefits{list-style:none;padding:0;margin:12px 0 0;color:#536078;font-size:13px}.vq-benefits li{margin:9px 0;display:flex;gap:9px}.vq-check{color:#218354;font-weight:800}.vq-note{font-size:12px;color:#647086;background:#f1f4fb;padding:11px;border-radius:9px;margin-top:16px}.vq-bottom{padding:30px 0;color:#67738a;font-size:12px}.vq-layout #form{box-shadow:0 3px 12px #15244306}.vq-formtop{margin-bottom:12px}\n@media(max-width:850px){.vq-layout{grid-template-columns:1fr}.vq-summary{position:static}.vq-wrap{padding:0 20px}.vq-designs{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:480px){.vq-wrap{padding:0 14px}.vq-panel,.vq-layout #form{padding:16px}.vq-steps{gap:6px}.vq-step{font-size:11px;gap:5px}.vq-num{width:23px;height:23px}.vq-designs{grid-template-columns:repeat(2,minmax(0,1fr))}.vq-hero-inner{padding-top:25px;padding-bottom:28px}.vq-price{font-size:18px}}\n";
