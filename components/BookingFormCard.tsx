@@ -869,7 +869,7 @@ export function BookingFormCard({ selection, onResetSelection, enableReview = fa
           disabled={isSubmitting}
           className="w-full min-h-[48px] px-5 py-3 rounded-[10px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-base font-bold hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60"
         >
-          {isSubmitting ? 'Booking your demo...' : enableReview && !reviewing ? 'Review booking →' : 'Book my design'}
+          {isSubmitting ? 'Booking your walkthrough...' : enableReview ? (reviewing ? 'Confirm free walkthrough' : 'Review booking →') : 'Book my design'}
         </button>
 
         {errorMsg ? (
