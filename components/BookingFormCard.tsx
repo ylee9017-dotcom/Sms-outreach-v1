@@ -69,6 +69,7 @@ interface BookingFormCardProps {
   selection: PickedSelection | null;
   onResetSelection?: () => void;
   enableReview?: boolean;
+  hideSelectionDetails?: boolean;
   onReviewChange?: (reviewing: boolean) => void;
 }
 
@@ -90,7 +91,7 @@ function getServerDatesSnapshot(): DemoDateOption[] {
   return EMPTY_DATES;
 }
 
-export function BookingFormCard({ selection, onResetSelection, enableReview = false, onReviewChange }: BookingFormCardProps) {
+export function BookingFormCard({ selection, onResetSelection, enableReview = false, onReviewChange, hideSelectionDetails = false }: BookingFormCardProps) {
   const [reviewing, setReviewing] = useState(false);
   const upcomingDates = useSyncExternalStore(
     subscribeDatesNoop,
@@ -496,6 +497,7 @@ export function BookingFormCard({ selection, onResetSelection, enableReview = fa
       id="form"
       className="scroll-mt-20 rounded-3xl border border-[var(--vq-line)] bg-[var(--vq-card)] p-5 shadow-sm sm:p-7"
     >
+      {!hideSelectionDetails ? <>
       <p className="mt-1 text-sm sm:text-[15px] text-[var(--vq-mute)] mb-4">
         {selection ? (
           <>
@@ -538,6 +540,8 @@ export function BookingFormCard({ selection, onResetSelection, enableReview = fa
             className="block aspect-[16/9] w-full object-cover object-top" />
         </div>
       ) : null}
+
+      </> : null}
 
       <form
         onSubmit={(e) => {
