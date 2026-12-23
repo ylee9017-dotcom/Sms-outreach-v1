@@ -159,15 +159,12 @@ function BookPageContent({ seed }: { seed: number }) {
             </a> : null}
           </section>
           <div className="min-w-0">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--vq-brand)]">Step 02</p>
             {selection ? (
-              <BookingFormCard selection={selection} onResetSelection={() => handleTierPick('budget')} />
-            ) : (
-              <section id="form" className="scroll-mt-20 rounded-2xl border border-[var(--vq-line)] bg-[var(--vq-card)] p-5 sm:p-7">
-                <h2 className="font-[var(--font-display)] text-xl font-bold">Schedule your walkthrough</h2>
-                <p className="mt-2 text-sm text-[var(--vq-mute)]">Choose a website design or request a custom package to see available dates and times.</p>
-              </section>
-            )}
+              <>
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--vq-brand)]">Step 02</p>
+                <BookingFormCard selection={selection} onResetSelection={() => handleTierPick('budget')} />
+              </>
+            ) : null}
           </div>
         </div>
         <div className="mt-10"><SoldProjectsSection compact /></div>
