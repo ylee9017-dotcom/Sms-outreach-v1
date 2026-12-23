@@ -68,6 +68,8 @@ export type PickedSelection =
 interface BookingFormCardProps {
   selection: PickedSelection | null;
   onResetSelection?: () => void;
+  enableReview?: boolean;
+  onReviewChange?: (reviewing: boolean) => void;
 }
 
 const EMPTY_DATES: DemoDateOption[] = [];
@@ -88,7 +90,8 @@ function getServerDatesSnapshot(): DemoDateOption[] {
   return EMPTY_DATES;
 }
 
-export function BookingFormCard({ selection, onResetSelection }: BookingFormCardProps) {
+export function BookingFormCard({ selection, onResetSelection, enableReview = false, onReviewChange }: BookingFormCardProps) {
+  const [reviewing, setReviewing] = useState(false);
   const upcomingDates = useSyncExternalStore(
     subscribeDatesNoop,
     getClientDatesSnapshot,
@@ -537,7 +540,15 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
       ) : null}
 
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => {
+          if (!enableReview || reviewing) { void handleSubmit(e); return; }
+          e.preventDefault();
+          if (!selection || !activeDemoDate || !demoTime || name.trim().length < 2 || !isValidUSPhone(phone) || (email.trim() && !isValidEmailAddress(email))) {
+            setErrorMsg('Please complete your name, phone and available date and time. Check your email if provided.');
+            return;
+          }
+          setErrorMsg(''); setReviewing(true); onReviewChange?.(true);
+        }}
         onFocusCapture={() => {
           if (!formStartedRef.current) {
             formStartedRef.current = true;
@@ -547,6 +558,7 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
         noValidate
         className="space-y-4"
       >
+        <div hidden={reviewing} className="space-y-4">
         {/* Demo Date & Time Slot Scheduler */}
         <div className="rounded-[12px] border border-[var(--vq-line)] bg-[var(--vq-bg)] p-3.5 sm:p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -836,12 +848,24 @@ export function BookingFormCard({ selection, onResetSelection }: BookingFormCard
           <span>Yes, subscribe me to offers and the newsletter.</span>
         </label>
 
+        </div>
+        {reviewing ? (
+          <div className="space-y-3 rounded-xl border border-[var(--vq-line)] p-4">
+            <h3 className="text-lg font-bold">Review your booking</h3>
+            <p>{selection?.label}</p>
+            <p>{activeDemoDate} at {demoTime} · {timezone}</p>
+            <p>{name} · {phone}</p>
+            {businessName ? <p>{businessName}</p> : null}
+            {email ? <p>{email}</p> : null}
+            <button type="button" onClick={() => { setReviewing(false); onReviewChange?.(false); }} className="text-sm font-semibold text-[var(--vq-brand)]">Edit details</button>
+          </div>
+        ) : null}
         <button
           type="submit"
           disabled={isSubmitting}
           className="w-full min-h-[48px] px-5 py-3 rounded-[10px] bg-[var(--vq-brand)] text-[var(--vq-brand-ink)] text-base font-bold hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60"
         >
-          {isSubmitting ? 'Booking your demo...' : 'Book my design'}
+          {isSubmitting ? 'Booking your demo...' : enableReview && !reviewing ? 'Review booking →' : 'Book my design'}
         </button>
 
         {errorMsg ? (
